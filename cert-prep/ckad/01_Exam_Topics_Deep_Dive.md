@@ -76,6 +76,28 @@ This is the **heaviest domain** — one quarter of the exam. Expect 4-5 tasks co
 - Label selectors: equality-based (`=`, `!=`) and set-based (`in`, `notin`, `exists`)
 
 #### Multi-Container Patterns
+
+```mermaid
+flowchart LR
+    subgraph Pod
+        direction TB
+        subgraph init ["Init Phase (sequential)"]
+            I1["Init Container 1"] --> I2["Init Container 2"]
+        end
+        subgraph run ["Run Phase (parallel)"]
+            Main["Main Container"]
+            SC["Sidecar\n(log shipper, proxy)"]
+            AD["Adapter\n(transforms output)"]
+            AM["Ambassador\n(external proxy)"]
+        end
+        init --> run
+    end
+
+    style init fill:#fff3cd,stroke:#ffc107
+    style run fill:#d4edda,stroke:#28a745
+    style Main fill:#007bff,color:#fff
+```
+
 - **Sidecar**: Extends/enhances the main container (e.g., log shipper, proxy)
 - **Init containers**: Run before app containers, must complete successfully
   - Use cases: wait for a service, populate shared volume, run migrations
@@ -93,9 +115,25 @@ This is the **heaviest domain** — one quarter of the exam. Expect 4-5 tasks co
 - `emptyDir` — ephemeral, shared between containers in a pod
 - `hostPath` — mounts a file/directory from the host node
 - `persistentVolumeClaim` — claims storage from a PV
-- PV/PVC lifecycle: Provisioning → Binding → Using → Reclaiming
 - Access modes: `ReadWriteOnce`, `ReadOnlyMany`, `ReadWriteMany`
 - Storage classes and dynamic provisioning
+
+**PV/PVC Lifecycle:**
+
+```mermaid
+flowchart LR
+    A["Provisioning"] --> B["Binding"]
+    B --> C["Using"]
+    C --> D["Reclaiming"]
+    D -->|Retain| E["Released"]
+    D -->|Delete| F["Deleted"]
+    D -->|Recycle| G["Available"]
+
+    style A fill:#3498db,color:#fff
+    style B fill:#2ecc71,color:#fff
+    style C fill:#f39c12,color:#fff
+    style D fill:#e74c3c,color:#fff
+```
 
 #### Building Container Images
 - Dockerfile instructions: `FROM`, `COPY`, `RUN`, `CMD`, `ENTRYPOINT`, `EXPOSE`, `ENV`, `WORKDIR`
@@ -156,6 +194,27 @@ This is the **heaviest domain** — one quarter of the exam. Expect 4-5 tasks co
 - Releases, charts, and repositories concepts
 
 #### Deployment Strategies (Conceptual)
+
+```mermaid
+flowchart LR
+    subgraph bluegreen ["Blue-Green"]
+        direction TB
+        SVC1["Service"] -->|"switch selector"| Blue["v1 (Blue)\n3 replicas"]
+        SVC1 -.->|"cutover"| Green["v2 (Green)\n3 replicas"]
+    end
+
+    subgraph canary ["Canary"]
+        direction TB
+        SVC2["Service\napp=myapp"] --> Stable["v1 (Stable)\n4 replicas"]
+        SVC2 --> Canary["v2 (Canary)\n1 replica"]
+    end
+
+    style Blue fill:#3498db,color:#fff
+    style Green fill:#2ecc71,color:#fff
+    style Stable fill:#3498db,color:#fff
+    style Canary fill:#f39c12,color:#fff
+```
+
 - **Blue-Green**: Two environments, switch traffic via Service selector
 - **Canary**: Route small percentage of traffic to new version
 - Implemented manually via label selectors and multiple Deployments
@@ -193,14 +252,54 @@ This is the **heaviest domain** — one quarter of the exam. Expect 4-5 tasks co
 #### Ingress
 - Layer 7 (HTTP/HTTPS) routing
 - Requires an Ingress Controller (e.g., nginx-ingress)
-- Path-based routing: `/app1` → Service A, `/app2` → Service B
-- Host-based routing: `app1.example.com` → Service A, `app2.example.com` → Service B
 - `pathType`: `Prefix`, `Exact`, `ImplementationSpecific`
 - TLS termination via Secrets
 - Default backend for unmatched routes
 - **IngressClass**: Specifies which controller handles the Ingress
 
+**Ingress Routing Patterns:**
+
+```mermaid
+flowchart LR
+    Client(("Client")) --> Ingress["Ingress Controller"]
+
+    subgraph path ["Path-Based Routing"]
+        Ingress -->|"/app1"| SvcA["Service A"]
+        Ingress -->|"/app2"| SvcB["Service B"]
+    end
+
+    subgraph host ["Host-Based Routing"]
+        Ingress -->|"app1.example.com"| SvcC["Service A"]
+        Ingress -->|"app2.example.com"| SvcD["Service B"]
+    end
+
+    SvcA --> PodA1["Pod"] & PodA2["Pod"]
+    SvcB --> PodB1["Pod"] & PodB2["Pod"]
+
+    style Client fill:#e74c3c,color:#fff
+    style Ingress fill:#3498db,color:#fff
+```
+
 #### NetworkPolicies
+
+```mermaid
+flowchart TD
+    subgraph before ["Default: No NetworkPolicy"]
+        A1["Pod A"] <-->|"all traffic\nallowed"| B1["Pod B"]
+        A1 <--> C1["Pod C"]
+        B1 <--> C1
+    end
+
+    subgraph after ["With NetworkPolicy on Pod B"]
+        A2["Pod A\n(role=api)"] -->|"allowed\n(matches rule)"| B2["Pod B\n(role=db)"]
+        C2["Pod C"] -.-x|"denied\n(no matching rule)"| B2
+    end
+
+    style B2 fill:#e74c3c,color:#fff
+    style A2 fill:#2ecc71,color:#fff
+    style C2 fill:#95a5a6,color:#fff
+```
+
 - By default, all pods can communicate with all other pods
 - NetworkPolicies are **additive** — if any policy selects a pod, only traffic matching a rule is allowed
 - `podSelector`: Which pods the policy applies to
@@ -240,6 +339,31 @@ This is the **lightest domain** by weight but tasks here are often straightforwa
 ### Core Concepts
 
 #### Probes
+
+```mermaid
+flowchart TD
+    Start["Container Starts"] --> SP{"Startup Probe\nconfigured?"}
+    SP -->|No| LR["Liveness & Readiness\nProbes Active"]
+    SP -->|Yes| SPCheck{"Startup\nProbe"}
+    SPCheck -->|Success| LR
+    SPCheck -->|Failure| Kill["Kill Container"]
+
+    LR --> LP{"Liveness\nProbe"}
+    LR --> RP{"Readiness\nProbe"}
+
+    LP -->|Success| Healthy["Container Healthy"]
+    LP -->|Failure| Restart["Restart Container"]
+
+    RP -->|Success| Ready["Added to\nService Endpoints"]
+    RP -->|Failure| NotReady["Removed from\nService Endpoints"]
+
+    style Kill fill:#e74c3c,color:#fff
+    style Restart fill:#e67e22,color:#fff
+    style Healthy fill:#2ecc71,color:#fff
+    style Ready fill:#2ecc71,color:#fff
+    style NotReady fill:#f39c12,color:#fff
+```
+
 - **Liveness Probe**: Is the container alive? Failure → restart container
 - **Readiness Probe**: Is the container ready to serve traffic? Failure → remove from Service endpoints
 - **Startup Probe**: Has the container started? Failure → kill container. Disables liveness/readiness until it succeeds

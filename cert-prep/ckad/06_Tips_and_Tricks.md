@@ -325,6 +325,33 @@ This is faster than searching docs for field names.
 
 ### The 2-Pass Approach
 
+```mermaid
+flowchart TD
+    Start["Exam Starts\n(2 hours)"] --> Setup["Setup Aliases & vim\n(~1 min)"]
+    Setup --> Task["Next Task"]
+
+    Task --> Read["Read Full Task"]
+    Read --> Switch["Switch Context\n& Namespace"]
+    Switch --> Assess{"Difficulty?"}
+
+    Assess -->|"Easy\n< 5 min"| Do["Complete Task"]
+    Assess -->|"Stuck > 3 min"| Flag["Flag & Skip"]
+
+    Do --> Verify["Verify Solution"]
+    Verify --> More{"More\nTasks?"}
+    Flag --> More
+
+    More -->|"Yes"| Task
+    More -->|"No (Pass 1 done)"| Pass2["Pass 2: Flagged Tasks\n(~30 min remaining)"]
+
+    Pass2 --> Finish(("Submit"))
+
+    style Start fill:#3498db,color:#fff
+    style Flag fill:#f39c12,color:#fff
+    style Do fill:#2ecc71,color:#fff
+    style Finish fill:#2ecc71,color:#fff,stroke-width:3px
+```
+
 **Pass 1 (90 minutes):** Go through all tasks sequentially.
 - If a task takes <5 minutes → do it
 - If you're stuck >3 minutes → flag it and move on

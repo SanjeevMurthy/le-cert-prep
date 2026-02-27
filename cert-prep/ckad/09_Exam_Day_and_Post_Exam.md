@@ -79,6 +79,21 @@ The check-in process typically takes 15-30 minutes. Budget accordingly.
 
 ### Step-by-Step
 
+```mermaid
+flowchart LR
+    A["Launch PSI\nBrowser"] --> B["System\nCheck"]
+    B --> C["Photo ID\nVerification"]
+    C --> D["Face\nPhoto"]
+    D --> E["Room\nScan 360°"]
+    E --> F["Desk\nScan"]
+    F --> G["Wait for\nProctor"]
+    G --> H["Proctor\nApproval"]
+    H --> I(("Exam\nBegins"))
+
+    style A fill:#3498db,color:#fff
+    style I fill:#2ecc71,color:#fff,stroke-width:3px
+```
+
 1. **Launch PSI Secure Browser** at your scheduled time
 2. **System check** — browser verifies webcam, mic, and internet
 3. **Photo ID verification** — hold your ID up to the webcam
@@ -297,6 +312,29 @@ k describe svc <svc> -n <ns> | grep Selector
 
 ## After the Exam
 
+### Results & Next Steps
+
+```mermaid
+flowchart TD
+    Exam["Exam Complete"] --> Wait["Results within 24 hours"]
+    Wait --> Result{"Score ≥ 66%?"}
+
+    Result -->|"Pass"| Download["Download Certificate"]
+    Download --> LinkedIn["Add to LinkedIn"]
+    LinkedIn --> Credly["Claim Credly Badge"]
+    Credly --> Next["Plan Next Cert"]
+
+    Result -->|"Fail"| Review["Review Score by Domain"]
+    Review --> Identify["Identify Weak Domains"]
+    Identify --> Restudy["Restudy 1-2 Weeks"]
+    Restudy --> Retake["Free Retake\n(included)"]
+    Retake --> Exam
+
+    style Result fill:#9b59b6,color:#fff
+    style Download fill:#2ecc71,color:#fff
+    style Retake fill:#f39c12,color:#fff
+```
+
 ### Results Timeline
 - Results are typically available **within 24 hours** (often faster)
 - You'll receive an email from the Linux Foundation
@@ -342,8 +380,19 @@ k describe svc <svc> -n <ns> | grep Selector
 
 ### Recommended Path
 
-```
-CKAD → CKA → CKS
+```mermaid
+flowchart LR
+    CKAD["CKAD\n(App Developer)"] --> CKA["CKA\n(Administrator)"]
+    CKA --> CKS["CKS\n(Security Specialist)"]
+
+    KCNA["KCNA\n(Associate)"] -.->|"easier\nalternative start"| CKAD
+
+    CKA -->|"required\nprerequisite"| CKS
+
+    style CKAD fill:#3498db,color:#fff
+    style CKA fill:#f39c12,color:#fff
+    style CKS fill:#e74c3c,color:#fff
+    style KCNA fill:#95a5a6,color:#fff
 ```
 
 - **CKAD → CKA:** Many overlapping topics. CKAD focuses on app development; CKA adds cluster admin tasks (etcd backup, kubeadm, node troubleshooting, networking internals)

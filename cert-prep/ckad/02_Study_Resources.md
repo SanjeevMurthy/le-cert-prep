@@ -152,6 +152,32 @@ Reading other candidates' experiences is invaluable:
 
 ## Recommended Study Order
 
+```mermaid
+flowchart TD
+    Start{"Your K8s\nExperience?"} -->|New| N1["KodeKloud Beginners\n(1 week)"]
+    Start -->|Some| E1["CKAD Course / Skim\n(1 week)"]
+    Start -->|Expert| X1["Review Domains\n(1-2 days)"]
+
+    N1 --> N2["CKAD Course + Labs\n(2-3 weeks)"]
+    N2 --> N3["GitHub Exercises\n(1 week)"]
+    N3 --> Common["Practice Questions\n(1 week)"]
+
+    E1 --> E2["GitHub Exercises +\nPractice Questions\n(1 week)"]
+    E2 --> Common
+
+    X1 --> X2["Practice + Mock Exams\n(3-4 days)"]
+    X2 --> Final
+
+    Common --> Final["Mock Exams +\nKiller.sh\n(1 week)"]
+    Final --> Exam(("EXAM"))
+
+    style Start fill:#9b59b6,color:#fff
+    style Exam fill:#2ecc71,color:#fff,stroke-width:3px
+    style N1 fill:#3498db,color:#fff
+    style E1 fill:#f39c12,color:#fff
+    style X1 fill:#e74c3c,color:#fff
+```
+
 ### If You're New to Kubernetes
 
 1. KodeKloud "Kubernetes for Absolute Beginners" (1 week)

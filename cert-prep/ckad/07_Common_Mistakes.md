@@ -63,7 +63,21 @@ spec:
     nodePort: 30080   # Exposed on node (NodePort only)
 ```
 
-**How to avoid it:** Think of it as: `Client → port → Service → targetPort → Container`. If `targetPort` is omitted, it defaults to `port`.
+**How to avoid it:**
+
+```mermaid
+flowchart LR
+    Client(("Client")) -->|"port: 80"| Service["Service\n:80"]
+    Service -->|"targetPort: 8080"| Container["Container\n:8080"]
+    Node(("Node IP")) -.->|"nodePort: 30080\n(NodePort only)"| Service
+
+    style Client fill:#3498db,color:#fff
+    style Service fill:#f39c12,color:#fff
+    style Container fill:#2ecc71,color:#fff
+    style Node fill:#95a5a6,color:#fff
+```
+
+If `targetPort` is omitted, it defaults to `port`.
 
 ---
 
@@ -354,6 +368,32 @@ spec:
       readOnlyRootFilesystem: true    # Only works here
       capabilities:                    # Only works here
         drop: ["ALL"]
+```
+
+```mermaid
+flowchart TD
+    subgraph pod ["Pod Level (spec.securityContext)"]
+        runAsUser_p["runAsUser"]
+        runAsGroup_p["runAsGroup"]
+        fsGroup["fsGroup ⚠️ Pod ONLY"]
+        runAsNonRoot_p["runAsNonRoot"]
+    end
+
+    subgraph container ["Container Level (spec.containers[].securityContext)"]
+        runAsUser_c["runAsUser (overrides pod)"]
+        runAsGroup_c["runAsGroup (overrides pod)"]
+        runAsNonRoot_c["runAsNonRoot"]
+        readOnly["readOnlyRootFilesystem ⚠️ Container ONLY"]
+        caps["capabilities ⚠️ Container ONLY"]
+        noEscalate["allowPrivilegeEscalation ⚠️ Container ONLY"]
+    end
+
+    style fsGroup fill:#e74c3c,color:#fff
+    style readOnly fill:#e74c3c,color:#fff
+    style caps fill:#e74c3c,color:#fff
+    style noEscalate fill:#e74c3c,color:#fff
+    style pod fill:#eaf2f8,stroke:#3498db
+    style container fill:#fef9e7,stroke:#f39c12
 ```
 
 **How to avoid it:** `capabilities` and `readOnlyRootFilesystem` → container level. `fsGroup` → pod level. Everything else → either level (container overrides pod).

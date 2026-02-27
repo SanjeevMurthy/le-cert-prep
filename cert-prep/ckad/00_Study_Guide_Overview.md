@@ -25,6 +25,15 @@ The CKAD certification demonstrates your ability to design, build, configure, an
 
 ## Exam Domains & Weights
 
+```mermaid
+pie title CKAD Exam Domain Weights
+    "Config & Security" : 25
+    "Design & Build" : 20
+    "Deployment" : 20
+    "Networking" : 20
+    "Observability" : 15
+```
+
 | # | Domain | Weight | Key Topics |
 |---|--------|--------|------------|
 | 1 | **Application Environment, Configuration and Security** | 25% | ConfigMaps, Secrets, ServiceAccounts, SecurityContexts, ResourceRequirements, RBAC |
@@ -123,17 +132,21 @@ The CKAD certification demonstrates your ability to design, build, configure, an
 
 ### Suggested Study Flow
 
-```
-1. Read this overview (00)
-2. Review exam topics deep dive (01) — identify weak areas
-3. Set up your study resources (02)
-4. Work through practice questions by domain (03)
-5. Learn tips and tricks (06) — practice speed techniques
-6. Study common mistakes (07) — learn from others' failures
-7. Take Mock Exam 1 (04) — time yourself strictly at 2 hours
-8. Review probable questions (08)
-9. Take Mock Exam 2 (05) — aim for 80%+ to be exam-ready
-10. Read exam day guide (09) — prepare logistics
+```mermaid
+flowchart TD
+    A["1. Read Overview (00)"] --> B["2. Exam Topics Deep Dive (01)"]
+    B --> C["3. Set Up Study Resources (02)"]
+    C --> D["4. Practice Questions by Domain (03)"]
+    D --> E["5. Tips & Tricks (06)"]
+    E --> F["6. Common Mistakes (07)"]
+    F --> G["7. Mock Exam 1 (04) — 2hr timed"]
+    G --> H["8. Probable Questions (08)"]
+    H --> I["9. Mock Exam 2 (05) — aim 80%+"]
+    I --> J["10. Exam Day Guide (09)"]
+    J --> K(("EXAM DAY"))
+
+    style A fill:#4a9eff,color:#fff
+    style K fill:#2ecc71,color:#fff,stroke-width:3px
 ```
 
 ---
