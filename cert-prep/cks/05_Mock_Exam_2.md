@@ -41,10 +41,10 @@ pie title Task Weight Distribution by Domain
 
 ### Task 1 — Complex Multi-Tier NetworkPolicy (8%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `ecommerce`                  |
+| Namespace | `ecommerce`                               |
 
 The namespace `ecommerce` contains a three-tier application:
 
@@ -66,10 +66,10 @@ Create the following NetworkPolicies in the `ecommerce` namespace:
 
 ### Task 2 — ImagePolicyWebhook Admission Controller (9%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh controlplane`           |
+| Field   | Value                                     |
+| ------- | ----------------------------------------- |
+| Context | `kubectl config use-context controlplane` |
+| Node    | `ssh controlplane`                        |
 
 Set up an `ImagePolicyWebhook` admission controller on the `controlplane` node:
 
@@ -95,10 +95,10 @@ Set up an `ImagePolicyWebhook` admission controller on the `controlplane` node:
 
 ### Task 3 — RBAC Least-Privilege for CI/CD ServiceAccount (7%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `cicd-pipeline`              |
+| Namespace | `cicd-pipeline`                           |
 
 A CI/CD pipeline service account exists but has overly broad permissions. Lock it down:
 
@@ -125,10 +125,10 @@ A CI/CD pipeline service account exists but has overly broad permissions. Lock i
 
 ### Task 4 — CIS Benchmark Remediation (4%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh controlplane`           |
+| Field   | Value                                     |
+| ------- | ----------------------------------------- |
+| Context | `kubectl config use-context controlplane` |
+| Node    | `ssh controlplane`                        |
 
 `kube-bench` has been run on the `controlplane` node and found the following failures. Fix each one:
 
@@ -150,11 +150,11 @@ Ensure the API server, controller-manager, and scheduler all restart successfull
 
 ### Task 5 — AppArmor Profile Enforcement (8%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh worker-1`               |
-| Namespace | `apparmor-test`              |
+| Node      | `ssh worker-1`                            |
+| Namespace | `apparmor-test`                           |
 
 1. SSH to `worker-1` and create an AppArmor profile at `/etc/apparmor.d/restricted-container` with the following rules:
    - Deny all file writes except to `/tmp/**` and `/var/log/**`
@@ -181,11 +181,11 @@ Ensure the API server, controller-manager, and scheduler all restart successfull
 
 ### Task 6 — Full Encryption at Rest Configuration (7%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh controlplane`           |
-| Namespace | `secret-store`               |
+| Node      | `ssh controlplane`                        |
+| Namespace | `secret-store`                            |
 
 Configure encryption at rest for Secrets in etcd:
 
@@ -211,10 +211,10 @@ Configure encryption at rest for Secrets in etcd:
 
 ### Task 7 — Pod Security Admission (Namespace-Level Enforcement) (6%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
-| Namespaces | `psa-restricted`, `psa-baseline` |
+| Field      | Value                                     |
+| ---------- | ----------------------------------------- |
+| Context    | `kubectl config use-context controlplane` |
+| Namespaces | `psa-restricted`, `psa-baseline`          |
 
 1. Create a namespace `psa-restricted` with the following Pod Security Admission labels:
    - **Enforce**: `restricted` (latest version)
@@ -241,16 +241,16 @@ Configure encryption at rest for Secrets in etcd:
 
 ### Task 8 — Secrets Management and RBAC Lockdown (6%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `payments`                   |
+| Namespace | `payments`                                |
 
 1. Create namespace `payments`.
 
 2. Create a Secret named `payment-gateway-creds` of type `Opaque` with:
-   - `api_key=EXAMPLE_STRIPE_API_KEY`
-   - `api_secret=EXAMPLE_WEBHOOK_SECRET`
+   - `api_key=<KEY>`
+   - `api_secret=<SECRET>`
 
 3. Create a ServiceAccount `payment-processor` in the `payments` namespace.
 
@@ -271,10 +271,10 @@ Configure encryption at rest for Secrets in etcd:
 
 ### Task 9 — Trivy Multi-Image Vulnerability Scanning (6%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `production`                 |
+| Namespace | `production`                              |
 
 The `production` namespace has several running Deployments. Scan and remediate:
 
@@ -296,10 +296,10 @@ The `production` namespace has several running Deployments. Scan and remediate:
 
 ### Task 10 — Static Analysis with Kubescape and Remediation (7%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `webapp`                     |
+| Namespace | `webapp`                                  |
 
 1. A Deployment manifest exists at `/root/webapp-deployment.yaml`. Scan it using `kubescape` with the NSA framework. Save the output to `/root/kubescape-results.txt`.
 
@@ -321,9 +321,9 @@ The `production` namespace has several running Deployments. Scan and remediate:
 
 ### Task 11 — Image Signing Verification with Cosign (6%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
+| Field   | Value                                     |
+| ------- | ----------------------------------------- |
+| Context | `kubectl config use-context controlplane` |
 
 1. A container image `registry.internal:5000/app-server:v2.1.0` exists in the internal registry.
 
@@ -344,10 +344,10 @@ The `production` namespace has several running Deployments. Scan and remediate:
 
 ### Task 12 — Full Audit Logging Pipeline (7%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh controlplane`           |
+| Field   | Value                                     |
+| ------- | ----------------------------------------- |
+| Context | `kubectl config use-context controlplane` |
+| Node    | `ssh controlplane`                        |
 
 Configure comprehensive API server audit logging:
 
@@ -377,10 +377,10 @@ Configure comprehensive API server audit logging:
 
 ### Task 13 — Falco Custom Rules for Crypto Mining Detection (7%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh controlplane`           |
+| Field   | Value                                     |
+| ------- | ----------------------------------------- |
+| Context | `kubectl config use-context controlplane` |
+| Node    | `ssh controlplane`                        |
 
 Create advanced Falco rules to detect crypto mining and suspicious container behavior:
 
@@ -414,10 +414,10 @@ Create advanced Falco rules to detect crypto mining and suspicious container beh
 
 ### Task 14 — Incident Response: Compromised Pod Investigation (6%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `compromised`                |
+| Namespace | `compromised`                             |
 
 A Pod named `web-frontend-7d8f9c6b4-x2k9p` in the `compromised` namespace has been flagged by Falco for suspicious activity. Investigate and respond:
 
@@ -444,11 +444,11 @@ A Pod named `web-frontend-7d8f9c6b4-x2k9p` in the `compromised` namespace has be
 
 ### Task 15 — Seccomp Profile and Security Context Hardening (4%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Node      | `ssh worker-2`               |
-| Namespace | `secure-workloads`           |
+| Node      | `ssh worker-2`                            |
+| Namespace | `secure-workloads`                        |
 
 1. On `worker-2`, create a custom seccomp profile at `/var/lib/kubelet/seccomp/profiles/strict-profile.json` that:
    - Sets `defaultAction` to `SCMP_ACT_ERRNO`
@@ -470,10 +470,10 @@ A Pod named `web-frontend-7d8f9c6b4-x2k9p` in the `compromised` namespace has be
 
 ### Task 16 — Cilium Network Policy with L7 Filtering (4%)
 
-| Field     | Value                        |
-|-----------|------------------------------|
+| Field     | Value                                     |
+| --------- | ----------------------------------------- |
 | Context   | `kubectl config use-context controlplane` |
-| Namespace | `api-gateway`                |
+| Namespace | `api-gateway`                             |
 
 The cluster uses Cilium as the CNI. Create Cilium-specific network policies:
 
@@ -494,25 +494,25 @@ The cluster uses Cilium as the CNI. Create Cilium-specific network policies:
 
 ## Summary Table
 
-| Task | Domain                          | Weight | Topic                              |
-|------|---------------------------------|--------|------------------------------------|
-| 1    | Cluster Setup                   | 8%     | Multi-tier NetworkPolicy           |
-| 2    | Cluster Setup                   | 9%     | ImagePolicyWebhook setup           |
-| 3    | Cluster Hardening               | 7%     | RBAC least-privilege               |
-| 4    | Cluster Hardening               | 4%     | CIS benchmark remediation          |
-| 5    | System Hardening                | 8%     | AppArmor profile enforcement       |
-| 6    | Microservice Vulnerabilities    | 7%     | Encryption at rest                 |
-| 7    | Microservice Vulnerabilities    | 6%     | Pod Security Admission             |
-| 8    | Microservice Vulnerabilities    | 6%     | Secrets + RBAC lockdown            |
-| 9    | Supply Chain Security           | 6%     | Trivy multi-image scanning         |
-| 10   | Supply Chain Security           | 7%     | Kubescape static analysis          |
-| 11   | Supply Chain Security           | 6%     | Cosign image signing + Gatekeeper  |
-| 12   | Runtime Security                | 7%     | Full audit logging pipeline        |
-| 13   | Runtime Security                | 7%     | Falco crypto mining rules          |
-| 14   | Runtime Security                | 6%     | Incident response                  |
-| 15   | System Hardening                | 4%     | Seccomp profile hardening          |
-| 16   | Cluster Setup                   | 4%     | Cilium L7 network policy           |
-|      |                                 | **100%** |                                  |
+| Task | Domain                       | Weight   | Topic                             |
+| ---- | ---------------------------- | -------- | --------------------------------- |
+| 1    | Cluster Setup                | 8%       | Multi-tier NetworkPolicy          |
+| 2    | Cluster Setup                | 9%       | ImagePolicyWebhook setup          |
+| 3    | Cluster Hardening            | 7%       | RBAC least-privilege              |
+| 4    | Cluster Hardening            | 4%       | CIS benchmark remediation         |
+| 5    | System Hardening             | 8%       | AppArmor profile enforcement      |
+| 6    | Microservice Vulnerabilities | 7%       | Encryption at rest                |
+| 7    | Microservice Vulnerabilities | 6%       | Pod Security Admission            |
+| 8    | Microservice Vulnerabilities | 6%       | Secrets + RBAC lockdown           |
+| 9    | Supply Chain Security        | 6%       | Trivy multi-image scanning        |
+| 10   | Supply Chain Security        | 7%       | Kubescape static analysis         |
+| 11   | Supply Chain Security        | 6%       | Cosign image signing + Gatekeeper |
+| 12   | Runtime Security             | 7%       | Full audit logging pipeline       |
+| 13   | Runtime Security             | 7%       | Falco crypto mining rules         |
+| 14   | Runtime Security             | 6%       | Incident response                 |
+| 15   | System Hardening             | 4%       | Seccomp profile hardening         |
+| 16   | Cluster Setup                | 4%       | Cilium L7 network policy          |
+|      |                              | **100%** |                                   |
 
 ---
 
@@ -548,8 +548,8 @@ metadata:
 spec:
   podSelector: {}
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
 ```
 
 ```bash
@@ -570,28 +570,28 @@ spec:
     matchLabels:
       tier: frontend
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   ingress:
-  - from: []              # from any source
-    ports:
-    - protocol: TCP
-      port: 8080
+    - from: [] # from any source
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          tier: api
-    ports:
-    - protocol: TCP
-      port: 3000
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
-    ports:
-    - protocol: UDP
-      port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              tier: api
+      ports:
+        - protocol: TCP
+          port: 3000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
 ```
 
 ```bash
@@ -612,31 +612,31 @@ spec:
     matchLabels:
       tier: api
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          tier: frontend
-    ports:
-    - protocol: TCP
-      port: 3000
+    - from:
+        - podSelector:
+            matchLabels:
+              tier: frontend
+      ports:
+        - protocol: TCP
+          port: 3000
   egress:
-  - to:
-    - podSelector:
-        matchLabels:
-          tier: db
-    ports:
-    - protocol: TCP
-      port: 5432
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
-    ports:
-    - protocol: UDP
-      port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              tier: db
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
 ```
 
 ```bash
@@ -657,16 +657,16 @@ spec:
     matchLabels:
       tier: db
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          tier: api
-    ports:
-    - protocol: TCP
-      port: 5432
+    - from:
+        - podSelector:
+            matchLabels:
+              tier: api
+      ports:
+        - protocol: TCP
+          port: 5432
   # No egress rules = all egress denied (since Egress is listed in policyTypes)
 ```
 
@@ -714,14 +714,14 @@ mkdir -p /etc/kubernetes/admission
 apiVersion: apiserver.config.k8s.io/v1
 kind: AdmissionConfiguration
 plugins:
-- name: ImagePolicyWebhook
-  configuration:
-    imagePolicy:
-      kubeConfigFile: /etc/kubernetes/admission/image-policy-webhook.kubeconfig
-      allowTTL: 50
-      denyTTL: 50
-      retryBackoff: 500
-      defaultAllow: false
+  - name: ImagePolicyWebhook
+    configuration:
+      imagePolicy:
+        kubeConfigFile: /etc/kubernetes/admission/image-policy-webhook.kubeconfig
+        allowTTL: 50
+        denyTTL: 50
+        retryBackoff: 500
+        defaultAllow: false
 ```
 
 **Step 2: Create the kubeconfig for the webhook**
@@ -731,21 +731,21 @@ plugins:
 apiVersion: v1
 kind: Config
 clusters:
-- name: image-bouncer
-  cluster:
-    certificate-authority: /etc/kubernetes/pki/ca.crt
-    server: https://image-bouncer.default.svc:8443/image_policy
+  - name: image-bouncer
+    cluster:
+      certificate-authority: /etc/kubernetes/pki/ca.crt
+      server: https://image-bouncer.default.svc:8443/image_policy
 contexts:
-- name: image-bouncer
-  context:
-    cluster: image-bouncer
-    user: apiserver
+  - name: image-bouncer
+    context:
+      cluster: image-bouncer
+      user: apiserver
 current-context: image-bouncer
 users:
-- name: apiserver
-  user:
-    client-certificate: /etc/kubernetes/pki/apiserver.crt
-    client-key: /etc/kubernetes/pki/apiserver-key.pem
+  - name: apiserver
+    user:
+      client-certificate: /etc/kubernetes/pki/apiserver.crt
+      client-key: /etc/kubernetes/pki/apiserver-key.pem
 ```
 
 **Step 3: Edit the kube-apiserver manifest**
@@ -757,23 +757,23 @@ vi /etc/kubernetes/manifests/kube-apiserver.yaml
 Add to the command section (modify existing `--enable-admission-plugins` flag):
 
 ```yaml
-    - --enable-admission-plugins=NodeRestriction,ImagePolicyWebhook
-    - --admission-control-config-file=/etc/kubernetes/admission/admission-config.yaml
+- --enable-admission-plugins=NodeRestriction,ImagePolicyWebhook
+- --admission-control-config-file=/etc/kubernetes/admission/admission-config.yaml
 ```
 
 Add the volume mount to the apiserver container:
 
 ```yaml
-    volumeMounts:
-    - name: admission-config
-      mountPath: /etc/kubernetes/admission
-      readOnly: true
+volumeMounts:
+  - name: admission-config
+    mountPath: /etc/kubernetes/admission
+    readOnly: true
 ```
 
 Add the volume to the Pod spec:
 
 ```yaml
-  volumes:
+volumes:
   - name: admission-config
     hostPath:
       path: /etc/kubernetes/admission
@@ -839,15 +839,15 @@ metadata:
   name: deployer-role
   namespace: cicd-pipeline
 rules:
-- apiGroups: ["apps"]
-  resources: ["deployments"]
-  verbs: ["get", "list", "watch", "create", "update", "patch"]
-- apiGroups: [""]
-  resources: ["services"]
-  verbs: ["get", "list", "watch", "create", "update", "patch"]
-- apiGroups: [""]
-  resources: ["configmaps", "secrets"]
-  verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list"]
 ```
 
 ```bash
@@ -864,9 +864,9 @@ metadata:
   name: deployer-binding
   namespace: cicd-pipeline
 subjects:
-- kind: ServiceAccount
-  name: deployer
-  namespace: cicd-pipeline
+  - kind: ServiceAccount
+    name: deployer
+    namespace: cicd-pipeline
 roleRef:
   kind: Role
   name: deployer-role
@@ -886,18 +886,18 @@ kind: ClusterRole
 metadata:
   name: deployer-node-reader
 rules:
-- apiGroups: [""]
-  resources: ["nodes"]
-  verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: deployer-node-reader-binding
 subjects:
-- kind: ServiceAccount
-  name: deployer
-  namespace: cicd-pipeline
+  - kind: ServiceAccount
+    name: deployer
+    namespace: cicd-pipeline
 roleRef:
   kind: ClusterRole
   name: deployer-node-reader
@@ -946,25 +946,25 @@ vi /etc/kubernetes/manifests/kube-apiserver.yaml
 Add these flags to the kube-apiserver command:
 
 ```yaml
-    - --audit-log-path=/var/log/kubernetes/apiserver-audit.log
-    - --audit-log-maxage=30
-    - --audit-log-maxbackup=10
-    - --audit-log-maxsize=100
+- --audit-log-path=/var/log/kubernetes/apiserver-audit.log
+- --audit-log-maxage=30
+- --audit-log-maxbackup=10
+- --audit-log-maxsize=100
 ```
 
 Add a volume mount for the log directory:
 
 ```yaml
-    volumeMounts:
-    - name: audit-log
-      mountPath: /var/log/kubernetes
-      readOnly: false
+volumeMounts:
+  - name: audit-log
+    mountPath: /var/log/kubernetes
+    readOnly: false
 ```
 
 Add the volume:
 
 ```yaml
-  volumes:
+volumes:
   - name: audit-log
     hostPath:
       path: /var/log/kubernetes
@@ -980,7 +980,7 @@ vi /etc/kubernetes/manifests/kube-controller-manager.yaml
 Add to the command:
 
 ```yaml
-    - --profiling=false
+- --profiling=false
 ```
 
 **Step 3: Fix scheduler profiling**
@@ -992,7 +992,7 @@ vi /etc/kubernetes/manifests/kube-scheduler.yaml
 Add to the command:
 
 ```yaml
-    - --profiling=false
+- --profiling=false
 ```
 
 **Step 4: Verify all components restart**
@@ -1075,25 +1075,26 @@ spec:
   nodeSelector:
     kubernetes.io/hostname: worker-1
   containers:
-  - name: web
-    image: nginx:1.25-alpine
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 1000
-      readOnlyRootFilesystem: false
-      capabilities:
-        drop:
-        - ALL
-        add:
-        - NET_BIND_SERVICE
+    - name: web
+      image: nginx:1.25-alpine
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        readOnlyRootFilesystem: false
+        capabilities:
+          drop:
+            - ALL
+          add:
+            - NET_BIND_SERVICE
 ```
 
 > **Note:** On Kubernetes v1.30+, AppArmor can be set via `securityContext.appArmorProfile` instead of annotations:
+>
 > ```yaml
->     securityContext:
->       appArmorProfile:
->         type: Localhost
->         localhostProfile: restricted-container
+> securityContext:
+>   appArmorProfile:
+>     type: Localhost
+>     localhostProfile: restricted-container
 > ```
 
 ```bash
@@ -1162,22 +1163,22 @@ vi /etc/kubernetes/manifests/kube-apiserver.yaml
 Add the flag:
 
 ```yaml
-    - --encryption-provider-config=/etc/kubernetes/enc/encryption-config.yaml
+- --encryption-provider-config=/etc/kubernetes/enc/encryption-config.yaml
 ```
 
 Add the volume mount:
 
 ```yaml
-    volumeMounts:
-    - name: enc-config
-      mountPath: /etc/kubernetes/enc
-      readOnly: true
+volumeMounts:
+  - name: enc-config
+    mountPath: /etc/kubernetes/enc
+    readOnly: true
 ```
 
 Add the volume:
 
 ```yaml
-  volumes:
+volumes:
   - name: enc-config
     hostPath:
       path: /etc/kubernetes/enc
@@ -1280,11 +1281,11 @@ metadata:
   namespace: psa-restricted
 spec:
   containers:
-  - name: test
-    image: nginx:1.25
-    securityContext:
-      runAsUser: 0
-      privileged: true
+    - name: test
+      image: nginx:1.25
+      securityContext:
+        runAsUser: 0
+        privileged: true
 ```
 
 ```bash
@@ -1303,17 +1304,17 @@ metadata:
   namespace: psa-baseline
 spec:
   containers:
-  - name: app
-    image: nginx:1.25-alpine
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 65534
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop:
-        - ALL
-      seccompProfile:
-        type: RuntimeDefault
+    - name: app
+      image: nginx:1.25-alpine
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
 ```
 
 ```bash
@@ -1342,8 +1343,8 @@ kubectl get pod -n psa-baseline baseline-app
 kubectl create namespace payments
 
 kubectl create secret generic payment-gateway-creds -n payments \
-  --from-literal=api_key=EXAMPLE_STRIPE_API_KEY \
-  --from-literal=api_secret=EXAMPLE_WEBHOOK_SECRET
+  --from-literal=api_key=<KEY> \
+  --from-literal=api_secret=<SECRET>
 ```
 
 **Step 2: Create ServiceAccount**
@@ -1362,10 +1363,10 @@ metadata:
   name: secret-reader
   namespace: payments
 rules:
-- apiGroups: [""]
-  resources: ["secrets"]
-  resourceNames: ["payment-gateway-creds"]
-  verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["payment-gateway-creds"]
+    verbs: ["get"]
 ```
 
 ```bash
@@ -1394,21 +1395,21 @@ spec:
   serviceAccountName: payment-processor
   automountServiceAccountToken: false
   containers:
-  - name: worker
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-    securityContext:
-      runAsUser: 1000
-      runAsNonRoot: true
-    volumeMounts:
-    - name: payment-creds
-      mountPath: /etc/payment-creds
-      readOnly: true
+    - name: worker
+      image: busybox:1.36
+      command: ["sleep", "3600"]
+      securityContext:
+        runAsUser: 1000
+        runAsNonRoot: true
+      volumeMounts:
+        - name: payment-creds
+          mountPath: /etc/payment-creds
+          readOnly: true
   volumes:
-  - name: payment-creds
-    secret:
-      secretName: payment-gateway-creds
-      defaultMode: 0400
+    - name: payment-creds
+      secret:
+        secretName: payment-gateway-creds
+        defaultMode: 0400
 ```
 
 ```bash
@@ -1558,37 +1559,37 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-      - name: webapp
-        image: nginx:1.25-alpine   # Specific tag, not "latest"
-        ports:
-        - containerPort: 8080
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
-          capabilities:
-            drop:
-            - ALL
-        resources:
-          requests:
-            cpu: 100m
-            memory: 128Mi
-          limits:
-            cpu: 200m
-            memory: 256Mi
-        volumeMounts:
-        - name: tmp
-          mountPath: /tmp
-        - name: cache
-          mountPath: /var/cache/nginx
-        - name: run
-          mountPath: /var/run
+        - name: webapp
+          image: nginx:1.25-alpine # Specific tag, not "latest"
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /var/run
       volumes:
-      - name: tmp
-        emptyDir: {}
-      - name: cache
-        emptyDir: {}
-      - name: run
-        emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
 ```
 
 **Step 3: Apply the fixed manifest**
@@ -1656,21 +1657,21 @@ spec:
               items:
                 type: string
   targets:
-  - target: admission.k8s.gatekeeper.sh
-    rego: |
-      package k8simagessigned
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8simagessigned
 
-      violation[{"msg": msg}] {
-        container := input.review.object.spec.containers[_]
-        not startswith(container.image, input.parameters.allowedRegistries[_])
-        msg := sprintf("Container image '%v' is not from an allowed registry. Allowed: %v", [container.image, input.parameters.allowedRegistries])
-      }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not startswith(container.image, input.parameters.allowedRegistries[_])
+          msg := sprintf("Container image '%v' is not from an allowed registry. Allowed: %v", [container.image, input.parameters.allowedRegistries])
+        }
 
-      violation[{"msg": msg}] {
-        container := input.review.object.spec.initContainers[_]
-        not startswith(container.image, input.parameters.allowedRegistries[_])
-        msg := sprintf("Init container image '%v' is not from an allowed registry. Allowed: %v", [container.image, input.parameters.allowedRegistries])
-      }
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          not startswith(container.image, input.parameters.allowedRegistries[_])
+          msg := sprintf("Init container image '%v' is not from an allowed registry. Allowed: %v", [container.image, input.parameters.allowedRegistries])
+        }
 ```
 
 **Step 4: Create the Constraint**
@@ -1684,14 +1685,14 @@ metadata:
 spec:
   match:
     kinds:
-    - apiGroups: [""]
-      kinds: ["Pod"]
+      - apiGroups: [""]
+        kinds: ["Pod"]
     namespaceSelector:
       matchLabels:
         enforce-signing: "true"
   parameters:
     allowedRegistries:
-    - "registry.internal:5000/"
+      - "registry.internal:5000/"
 ```
 
 **Step 5: Apply**
@@ -1756,40 +1757,40 @@ mkdir -p /var/log/kubernetes/audit
 apiVersion: audit.k8s.io/v1
 kind: Policy
 rules:
-# 1. Do not log health check endpoints
-- level: None
-  nonResourceURLs:
-  - "/healthz*"
-  - "/readyz*"
-  - "/livez*"
+  # 1. Do not log health check endpoints
+  - level: None
+    nonResourceURLs:
+      - "/healthz*"
+      - "/readyz*"
+      - "/livez*"
 
-# 2. Do not log watch requests by system:kube-proxy
-- level: None
-  users: ["system:kube-proxy"]
-  verbs: ["watch"]
+  # 2. Do not log watch requests by system:kube-proxy
+  - level: None
+    users: ["system:kube-proxy"]
+    verbs: ["watch"]
 
-# 3. Metadata for secrets, configmaps, and tokenreviews
-- level: Metadata
-  resources:
-  - group: ""
-    resources: ["secrets", "configmaps"]
-  - group: "authentication.k8s.io"
-    resources: ["tokenreviews"]
+  # 3. Metadata for secrets, configmaps, and tokenreviews
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps"]
+      - group: "authentication.k8s.io"
+        resources: ["tokenreviews"]
 
-# 4. RequestResponse for CUD on apps resources
-- level: RequestResponse
-  resources:
-  - group: "apps"
-    resources: ["deployments", "statefulsets", "daemonsets"]
-  verbs: ["create", "update", "patch", "delete"]
+  # 4. RequestResponse for CUD on apps resources
+  - level: RequestResponse
+    resources:
+      - group: "apps"
+        resources: ["deployments", "statefulsets", "daemonsets"]
+    verbs: ["create", "update", "patch", "delete"]
 
-# 5. Request level for all RBAC operations
-- level: Request
-  resources:
-  - group: "rbac.authorization.k8s.io"
+  # 5. Request level for all RBAC operations
+  - level: Request
+    resources:
+      - group: "rbac.authorization.k8s.io"
 
-# 6. Catch-all: Metadata for everything else
-- level: Metadata
+  # 6. Catch-all: Metadata for everything else
+  - level: Metadata
 ```
 
 **Step 2: Configure the API server**
@@ -1801,29 +1802,29 @@ vi /etc/kubernetes/manifests/kube-apiserver.yaml
 Add flags:
 
 ```yaml
-    - --audit-policy-file=/etc/kubernetes/audit/audit-policy.yaml
-    - --audit-log-path=/var/log/kubernetes/audit/audit.log
-    - --audit-log-maxage=7
-    - --audit-log-maxbackup=5
-    - --audit-log-maxsize=200
+- --audit-policy-file=/etc/kubernetes/audit/audit-policy.yaml
+- --audit-log-path=/var/log/kubernetes/audit/audit.log
+- --audit-log-maxage=7
+- --audit-log-maxbackup=5
+- --audit-log-maxsize=200
 ```
 
 Add volume mounts:
 
 ```yaml
-    volumeMounts:
-    - name: audit-policy
-      mountPath: /etc/kubernetes/audit
-      readOnly: true
-    - name: audit-log
-      mountPath: /var/log/kubernetes/audit
-      readOnly: false
+volumeMounts:
+  - name: audit-policy
+    mountPath: /etc/kubernetes/audit
+    readOnly: true
+  - name: audit-log
+    mountPath: /var/log/kubernetes/audit
+    readOnly: false
 ```
 
 Add volumes:
 
 ```yaml
-  volumes:
+volumes:
   - name: audit-policy
     hostPath:
       path: /etc/kubernetes/audit
@@ -2026,8 +2027,8 @@ spec:
       app: web-frontend
       pod-template-hash: 7d8f9c6b4
   policyTypes:
-  - Ingress
-  - Egress
+    - Ingress
+    - Egress
   # No ingress or egress rules = deny all
 ```
 
@@ -2093,11 +2094,7 @@ mkdir -p /var/lib/kubelet/seccomp/profiles
 ```json
 {
   "defaultAction": "SCMP_ACT_ERRNO",
-  "architectures": [
-    "SCMP_ARCH_X86_64",
-    "SCMP_ARCH_X86",
-    "SCMP_ARCH_AARCH64"
-  ],
+  "architectures": ["SCMP_ARCH_X86_64", "SCMP_ARCH_X86", "SCMP_ARCH_AARCH64"],
   "syscalls": [
     {
       "names": [
@@ -2208,20 +2205,20 @@ spec:
   nodeSelector:
     kubernetes.io/hostname: worker-2
   containers:
-  - name: hardened
-    image: busybox:1.36
-    command: ["sh", "-c", "echo Hardened && sleep 3600"]
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 65534
-      readOnlyRootFilesystem: true
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop:
-        - ALL
-      seccompProfile:
-        type: Localhost
-        localhostProfile: profiles/strict-profile.json
+    - name: hardened
+      image: busybox:1.36
+      command: ["sh", "-c", "echo Hardened && sleep 3600"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: Localhost
+          localhostProfile: profiles/strict-profile.json
 ```
 
 ```bash
@@ -2283,49 +2280,49 @@ spec:
     matchLabels:
       app: api-server
   ingress:
-  # Allow GET /health and /status from any source
-  - fromEndpoints:
-    - {}
-    toPorts:
-    - ports:
-      - port: "8080"
-        protocol: TCP
-      rules:
-        http:
-        - method: GET
-          path: "/api/v1/health"
-        - method: GET
-          path: "/api/v1/status"
-  # Allow POST /data only from role=writer
-  - fromEndpoints:
-    - matchLabels:
-        role: writer
-    toPorts:
-    - ports:
-      - port: "8080"
-        protocol: TCP
-      rules:
-        http:
-        - method: POST
-          path: "/api/v1/data"
+    # Allow GET /health and /status from any source
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/api/v1/health"
+              - method: GET
+                path: "/api/v1/status"
+    # Allow POST /data only from role=writer
+    - fromEndpoints:
+        - matchLabels:
+            role: writer
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: "/api/v1/data"
   egress:
-  # Allow DNS
-  - toEndpoints:
-    - matchLabels:
-        k8s:io.kubernetes.pod.namespace: kube-system
-        k8s-app: kube-dns
-    toPorts:
-    - ports:
-      - port: "53"
-        protocol: UDP
-  # Allow egress to backend-db
-  - toEndpoints:
-    - matchLabels:
-        app: backend-db
-    toPorts:
-    - ports:
-      - port: "5432"
-        protocol: TCP
+    # Allow DNS
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+    # Allow egress to backend-db
+    - toEndpoints:
+        - matchLabels:
+            app: backend-db
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
 ```
 
 ```bash
@@ -2356,15 +2353,15 @@ kubectl run test-curl --image=curlimages/curl -n api-gateway --rm -it -- \
 
 ## Quick Reference: Key Commands
 
-| Task | Key Command |
-|------|------------|
-| Switch context | `kubectl config use-context <ctx>` |
-| Check RBAC | `kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<sa>` |
-| Verify AppArmor | `aa-status`, `cat /proc/1/attr/current` |
-| Check etcd | `ETCDCTL_API=3 etcdctl get <key> --endpoints=... --cacert=... --cert=... --key=...` |
-| Trivy scan | `trivy image --severity HIGH,CRITICAL <image>` |
-| Cosign verify | `cosign verify --key <pubkey> <image>` |
-| Falco validate | `falco --validate <rules-file>` |
-| Kubescape scan | `kubescape scan framework nsa <manifest>` |
-| Audit log query | `grep '<keyword>' /var/log/kubernetes/audit/audit.log \| jq .` |
-| API server restart | Watch with `watch crictl ps \| grep kube-apiserver` |
+| Task               | Key Command                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Switch context     | `kubectl config use-context <ctx>`                                                  |
+| Check RBAC         | `kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<sa>`         |
+| Verify AppArmor    | `aa-status`, `cat /proc/1/attr/current`                                             |
+| Check etcd         | `ETCDCTL_API=3 etcdctl get <key> --endpoints=... --cacert=... --cert=... --key=...` |
+| Trivy scan         | `trivy image --severity HIGH,CRITICAL <image>`                                      |
+| Cosign verify      | `cosign verify --key <pubkey> <image>`                                              |
+| Falco validate     | `falco --validate <rules-file>`                                                     |
+| Kubescape scan     | `kubescape scan framework nsa <manifest>`                                           |
+| Audit log query    | `grep '<keyword>' /var/log/kubernetes/audit/audit.log \| jq .`                      |
+| API server restart | Watch with `watch crictl ps \| grep kube-apiserver`                                 |

@@ -14,14 +14,14 @@ Comprehensive preparation guide for the **Certified Kubernetes Security Speciali
 | **Duration** | 2 hours |
 | **Number of Tasks** | 15–20 |
 | **Passing Score** | 67% |
-| **Kubernetes Version** | v1.33 (as of 2026) |
+| **Kubernetes Version** | v1.34 (as of 2026) |
 | **Cost** | $445 USD (includes 1 free retake + 2 Killer.sh sessions) |
-| **Prerequisite** | Must have passed CKA (does NOT need to be active — achieved at any point) |
+| **Prerequisite** | Must have passed CKA (does NOT need to be active — achieved at any point). CKA is required to obtain CKS, but maintaining an active CKA is no longer required for CKS renewal (as of 2025). |
 | **Validity** | 2 years |
 | **Last Major Overhaul** | October 15, 2024 |
 | **Proctoring** | Online via PSI Secure Browser |
 
-> **Important Change (2025):** Your CKA certification no longer needs to be active to take the CKS. As long as you have achieved CKA at any point (Achieved, Renewed, or Expired), you qualify.
+> **Important Change (2025):** Your CKA certification no longer needs to be active to take the CKS. As long as you have achieved CKA at any point (Achieved, Renewed, or Expired), you qualify. Additionally, maintaining an active CKA is no longer required for CKS renewal — your CKS renews independently.
 
 ---
 
@@ -43,7 +43,7 @@ pie title CKS Exam Domain Weights
 | 2 | **Cluster Hardening** | 15% | RBAC best practices, secure service accounts, CIS benchmarks, API server hardening |
 | 3 | **System Hardening** | 10% | Minimize host OS footprint, kernel hardening (AppArmor, seccomp), limit node access |
 | 4 | **Minimize Microservice Vulnerabilities** | 20% | Pod Security Admission (PSA/PSS), secrets management, Cilium pod-to-pod encryption, container isolation |
-| 5 | **Supply Chain Security** | 20% | Image scanning (Trivy), SBOMs, image signing (cosign), static analysis (kube-linter, kubescape), minimize base images |
+| 5 | **Supply Chain Security** | 20% | Image scanning (Trivy), SBOMs, image signing (cosign), static analysis (kube-linter, Kubesec, kubescape), minimize base images |
 | 6 | **Monitoring, Logging & Runtime Security** | 20% | Falco runtime detection, audit logging, behavioral analytics, incident response |
 
 ---
@@ -59,7 +59,7 @@ The CKS exam received a **major curriculum overhaul on October 15, 2024** and co
 - **Pod Security Admission (PSA)** — namespace-level labels with `enforce`, `audit`, `warn` modes
 - **Pod Security Standards (PSS)** — `privileged`, `baseline`, `restricted` levels
 - **Supply Chain Security** — SBOMs (CycloneDX/SPDX), VEX data, image signing with cosign
-- **Static Analysis Tools** — kube-linter, kubescape, kube-score for YAML/image scanning
+- **Static Analysis Tools** — kube-linter, Kubesec, kubescape, kube-score for YAML/image scanning
 - **Cilium** — pod-to-pod encryption via WireGuard, network policies
 - **Falco** — runtime threat detection, custom rule writing
 - **TLS at Ingress** — explicit configuration and certificate management
@@ -85,6 +85,7 @@ The CKS exam received a **major curriculum overhaul on October 15, 2024** and co
 | **Cilium** | CNI with pod-to-pod encryption (WireGuard) | Microservice Vulns |
 | **cosign** | Container image signing and verification | Supply Chain |
 | **kube-linter** | Static analysis for Kubernetes YAML | Supply Chain |
+| **Kubesec** | Risk scoring for Kubernetes resource definitions | Supply Chain |
 | **kubescape** | Kubernetes security posture scanning | Supply Chain |
 | **kube-score** | YAML best-practice analysis | Supply Chain |
 | **OPA/Gatekeeper** | Policy enforcement via admission controllers | Cluster Hardening |

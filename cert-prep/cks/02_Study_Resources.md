@@ -12,6 +12,8 @@ A curated collection of courses, labs, documentation, and community resources fo
 |--------|----------|------|-------|
 | **CKS with Practice Tests** (Mumshad Mannambeth) | KodeKloud/Udemy | ~$15 (sale) | Most recommended CKS course; built-in labs with auto-grading |
 | **Kubernetes CKS** (Kim Wuestkamp) | Udemy | ~$15 (sale) | Created by Killer.sh founder; exam-focused approach |
+| **Certified Kubernetes Security Specialist 2026** | Udemy | ~$15 (sale) | Updated for 2026; covers latest CKS curriculum changes |
+| **CKS 2026 Mock Exams** | Udemy | ~$15 (sale) | Dedicated mock exam course; good for timed practice |
 | **CKS Prep Course** (LFS260) | Linux Foundation | $299 (or bundled with exam) | Official course; comprehensive but expensive |
 | **Kubernetes Security** | A Cloud Guru | Subscription | Good conceptual coverage, fewer hands-on labs |
 | **Kubernetes Security (CKS)** | Pluralsight | Subscription | Solid for conceptual understanding of security topics |
@@ -26,8 +28,9 @@ A curated collection of courses, labs, documentation, and community resources fo
 | **Kubernetes Security Best Practices** | kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/ | Official hardening guide |
 | **Falco Documentation** | falco.org/docs | Complete Falco reference for rule writing |
 | **Trivy Documentation** | aquasecurity.github.io/trivy | Trivy usage, SBOM generation, scanning options |
+| **Kubesec Documentation** | kubesec.io | Security risk analysis for Kubernetes resources |
 | **Cilium Documentation** | docs.cilium.io | Network policies and encryption |
-| **Killercoda CKS Scenarios** | killercoda.com | Free browser-based CKS practice scenarios |
+| **Killercoda CKS Scenarios** | killercoda.com | Free browser-based CKS practice scenarios; hands-on lab platform |
 | **CKS Exercises (walidshaari)** | github.com/walidshaari/Certified-Kubernetes-Security-Specialist | Community-maintained CKS exercise collection |
 
 ---
@@ -108,6 +111,7 @@ Study these **before** the exam (not accessible during exam):
 | **Cilium** | docs.cilium.io | Network policy syntax, encryption status commands |
 | **cosign** | docs.sigstore.dev/cosign | Sign/verify commands, key generation |
 | **kube-bench** | github.com/aquasecurity/kube-bench | Run commands, target selection |
+| **Kubesec** | kubesec.io | Risk scoring for K8s resource YAMLs, key security checks |
 | **kube-linter** | github.com/stackrox/kube-linter | Lint commands, common checks |
 | **AppArmor** | ubuntu.com/security/apparmor | Profile loading, aa-status, enforcement modes |
 | **OPA/Gatekeeper** | open-policy-agent.github.io/gatekeeper | ConstraintTemplate, Constraint resources |
@@ -123,8 +127,9 @@ Study these **before** the exam (not accessible during exam):
 | **DevOpsDynamo CKS Guide** (Medium) | Detailed exam prep with time management patterns, CIS fix workflows, Falco/Trivy fast patterns |
 | **DevOpsDynamo "New CKS Exam: What's Changed"** (Medium) | Comprehensive breakdown of the 2024/2025 overhaul: PSA/PSS, SBOMs, Cilium, Falco |
 | **DevOpsCube CKS Guide** (devopscube.com) | Study guide with tips, resources, and tool walkthroughs |
+| **Master Kubernetes Security with CKS Sample Questions (2026)** (Certimaan) | CKS sample questions updated for 2026 |
 | **walidshaari CKS Exercises** (GitHub) | Community-maintained exercises organized by domain |
-| **Candidate Experience Reports** (Reddit/Medium) | Search "CKS 2025" or "CKS 2026" for recent experiences |
+| **Candidate Experience Reports** (Reddit/Medium) | Search "CKS 2026" for recent experiences |
 
 ### Reddit & Forums
 
@@ -139,7 +144,7 @@ Study these **before** the exam (not accessible during exam):
 
 Reading recent candidate experiences is invaluable:
 - Focus on posts from the last 6 months (exam content evolves with each K8s version update)
-- Search Reddit, Medium, and dev.to for "CKS 2025" or "CKS 2026"
+- Search Reddit, Medium, and dev.to for "CKS 2026"
 - Pay attention to: reported topic frequency, tool-specific gotchas, time pressure experiences
 - Note differences between Killer.sh and the real exam (Killer.sh is harder)
 

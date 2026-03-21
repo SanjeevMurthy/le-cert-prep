@@ -21,9 +21,9 @@ This mock exam simulates the real CKS (Certified Kubernetes Security Specialist)
 
 | Context Name | Description |
 |-------------|-------------|
-| `cks-cluster1` | 1 control-plane + 2 workers, kubeadm-based, Kubernetes v1.33 |
-| `cks-cluster2` | 1 control-plane + 1 worker, kubeadm-based, Kubernetes v1.33 |
-| `cks-cluster3` | 1 control-plane + 1 worker, kubeadm-based, Kubernetes v1.33, Falco installed |
+| `cks-cluster1` | 1 control-plane + 2 workers, kubeadm-based, Kubernetes v1.34 |
+| `cks-cluster2` | 1 control-plane + 1 worker, kubeadm-based, Kubernetes v1.34 |
+| `cks-cluster3` | 1 control-plane + 1 worker, kubeadm-based, Kubernetes v1.34, Falco installed |
 
 ### Tips
 

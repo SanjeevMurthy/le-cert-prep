@@ -403,15 +403,101 @@ ETCDCTL_API=3 etcdctl get /registry/secrets/default/test-secret | hexdump -C
 - Cilium provides transparent encryption of pod-to-pod traffic using WireGuard or IPsec
 - East-west traffic encryption protects against network sniffing between pods
 - Configured at the CNI level, not per-pod
+- WireGuard is the recommended encryption backend (simpler, better performance than IPsec)
+
+**Enabling WireGuard encryption via Helm:**
 
 ```bash
-# Verify Cilium encryption status
-cilium status
-cilium encrypt status
+# Install or upgrade Cilium with WireGuard encryption enabled
+helm upgrade --install cilium cilium/cilium \
+  --namespace kube-system \
+  --set encryption.enabled=true \
+  --set encryption.type=wireguard
 
-# Monitor encrypted traffic
-cilium monitor
+# Key Helm values for encryption:
+#   encryption.enabled: true
+#   encryption.type: wireguard          # or ipsec
+#   encryption.wireguard.userspaceFallback: false  # default; use kernel WireGuard
 ```
+
+**Verifying encryption is working:**
+
+```bash
+# Check overall Cilium status (should show "Encryption: Wireguard")
+cilium status
+
+# Check encryption status specifically
+cilium encrypt status
+# Expected output shows WireGuard interfaces and peer count
+
+# Verify WireGuard interfaces exist on each node
+wg show
+
+# Monitor encrypted traffic between pods
+cilium monitor --type trace
+```
+
+**Troubleshooting:**
+- Nodes must have Linux kernel >= 5.6 for native WireGuard support (or use the userspace fallback)
+- All Cilium agents must be restarted after enabling encryption
+- Use `cilium connectivity test` to verify end-to-end connectivity with encryption
+
+#### Istio Service Mesh mTLS
+
+- Istio provides automatic mutual TLS (mTLS) between pods in the mesh
+- Strict mTLS ensures all service-to-service communication is encrypted and authenticated
+- Configured via `PeerAuthentication` resources
+
+**Enabling strict mTLS mesh-wide:**
+
+```yaml
+# Enforce strict mTLS across the entire mesh
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system  # mesh-wide when applied in istio-system
+spec:
+  mtls:
+    mode: STRICT
+```
+
+```yaml
+# Enforce strict mTLS for a specific namespace
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: production
+spec:
+  mtls:
+    mode: STRICT
+```
+
+**Verifying mTLS is working:**
+
+```bash
+# Check mTLS status between services using istioctl
+istioctl x describe pod <pod-name> -n <namespace>
+# Look for "mTLS" in the output — should show STRICT
+
+# Check proxy configuration for a specific pod
+istioctl proxy-config cluster <pod-name> -n <namespace>
+
+# Verify with a test: exec into a pod and attempt a plaintext request
+# (should fail under STRICT mTLS)
+kubectl exec -it <client-pod> -n <namespace> -- \
+  curl http://<service-name>.<namespace>.svc.cluster.local
+# With STRICT mTLS, plaintext connections from non-mesh pods are rejected
+
+# View PeerAuthentication policies in effect
+kubectl get peerauthentication --all-namespaces
+```
+
+**mTLS Modes:**
+- `STRICT` — only accept mTLS traffic (reject plaintext)
+- `PERMISSIVE` — accept both mTLS and plaintext (default, useful during migration)
+- `DISABLE` — disable mTLS for the target workloads
 
 #### Container Isolation
 - Use separate namespaces for different tenants/environments
@@ -512,12 +598,28 @@ cosign verify --key cosign.pub registry.example.com/app:v1
 | Tool | What It Does |
 |------|-------------|
 | **kube-linter** | Lints Kubernetes YAML for security and best-practice issues |
+| **Kubesec** | Risk scoring for Kubernetes resource definitions — checks for privileged containers, hostNetwork, capabilities, and other security anti-patterns |
 | **kubescape** | Scans clusters and YAML against security frameworks (NSA, MITRE, CIS) |
 | **kube-score** | Scores Kubernetes manifests for production readiness |
 
 ```bash
 # kube-linter
 kube-linter lint deployment.yaml
+
+# Kubesec — returns a risk score and list of security issues
+kubesec scan pod.yaml
+# Output includes:
+#   score: numeric risk score (higher = more secure)
+#   scoring: list of passed/failed checks
+#   Checks for: privileged containers, hostNetwork, hostPID, hostIPC,
+#   capabilities (SYS_ADMIN, NET_RAW, etc.), readOnlyRootFilesystem,
+#   runAsNonRoot, resource limits, and more
+
+# Scan multiple files
+kubesec scan deployment.yaml service.yaml
+
+# Use the hosted API (if available)
+curl -sSX POST --data-binary @pod.yaml https://v2.kubesec.io/scan
 
 # kubescape
 kubescape scan framework nsa -f deployment.yaml

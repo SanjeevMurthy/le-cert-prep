@@ -1,6 +1,6 @@
 # CKS Probable Questions
 
-25 questions sourced from candidate testimonials, exam experience blogs, forums, and reported exam patterns. These represent the most commonly reported question types and scenarios from the 2025/2026 CKS exam.
+55 questions sourced from candidate testimonials, exam experience blogs, forums, GitHub practice repos, and reported exam patterns. Questions 1-25 are from the original 2025/2026 compilation. Questions 26-55 were added in March 2026 from deep research across 12+ web searches and 10+ page fetches covering Reddit, KodeKloud forums, killer.sh simulator patterns, GitHub practice repos, and candidate blog posts.
 
 > **Disclaimer:** These are reported/probable questions based on candidate experiences — not guaranteed exam content. The CKS draws from a question pool and your specific exam will vary. Use these to identify patterns and focus your preparation.
 
@@ -96,6 +96,140 @@ sha256sum /usr/local/bin/kubectl
 ```
 
 **Related topics:** sha256sum, binary verification, supply chain integrity at infrastructure level
+</details>
+
+---
+
+### Question 26 — Protect Cloud Node Metadata with NetworkPolicy *(NEW)*
+
+**Source:** [techiescamp/cks-certification-guide](https://github.com/techiescamp/cks-certification-guide); multiple GitHub study repos; RX-M CKS training module
+**Confidence:** Paraphrased (multiple independent sources describe same pattern)
+
+**Task:** Create a NetworkPolicy that blocks all pod egress traffic to the cloud metadata endpoint (169.254.169.254/32) while allowing all other egress traffic. Apply to all pods in a given namespace.
+
+<details>
+<summary>Solution</summary>
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-metadata
+  namespace: target-ns
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.169.254/32
+```
+
+**Related topics:** Cloud metadata SSRF attacks, GCE/AWS/Azure metadata endpoints, ipBlock with except
+</details>
+
+---
+
+### Question 27 — API Server NodePort to ClusterIP Conversion *(NEW)*
+
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (Question 3); killer.sh simulator patterns
+**Confidence:** Verbatim (exact question from multiple practice sets)
+
+**Task:** The Kubernetes API server is exposed via a NodePort service. Change the setup so it is only accessible via ClusterIP. Remove the `--kubernetes-service-node-port` flag from the API server manifest and delete/recreate the kubernetes service.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Edit API server manifest
+vi /etc/kubernetes/manifests/kube-apiserver.yaml
+# Remove: --kubernetes-service-node-port=xxxxx
+
+# Delete the existing kubernetes service (it will be auto-recreated as ClusterIP)
+kubectl delete svc kubernetes -n default
+
+# Wait for kubelet to restart the API server
+# Verify
+kubectl get svc kubernetes -n default
+# TYPE should be ClusterIP
+```
+
+**Related topics:** API server flags, service types, minimizing cluster external exposure
+</details>
+
+---
+
+### Question 50 — Kubernetes Dashboard Security *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 6); CKS curriculum (Minimize GUI access)
+**Confidence:** Paraphrased (described in practice repos)
+
+**Task:** Secure the Kubernetes dashboard: create a ServiceAccount with limited RBAC, remove any existing admin-level ClusterRoleBindings, ensure the dashboard is accessible only via localhost (port-forward), disable insecure port access.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Create restricted ServiceAccount
+kubectl create sa dashboard-viewer -n kubernetes-dashboard
+kubectl create clusterrole dashboard-view --verb=get,list,watch --resource=pods,deployments,services
+
+# Remove overly permissive bindings
+kubectl delete clusterrolebinding kubernetes-dashboard-admin 2>/dev/null
+kubectl create clusterrolebinding dashboard-viewer-binding \
+  --clusterrole=dashboard-view --serviceaccount=kubernetes-dashboard:dashboard-viewer
+
+# Access only via port-forward
+kubectl port-forward svc/kubernetes-dashboard 8443:443 -n kubernetes-dashboard
+```
+
+**Related topics:** Dashboard RBAC, ClusterRoleBinding audit, port-forward access
+</details>
+
+---
+
+### Question 51 — Deny Egress Outside Cluster + Allow DNS *(NEW)*
+
+**Source:** Multiple practice sets; commonly described egress + DNS exception pattern
+**Confidence:** Paraphrased (consistent across 3+ sources)
+
+**Task:** Create a NetworkPolicy that denies all egress traffic to destinations outside the cluster, but allows DNS resolution (port 53 UDP/TCP) to CoreDNS pods.
+
+<details>
+<summary>Solution</summary>
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: restrict-egress
+  namespace: target-ns
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  # Allow DNS
+  - to:
+    - namespaceSelector: {}
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  # Allow cluster-internal traffic only
+  - to:
+    - podSelector: {}
+    - namespaceSelector: {}
+```
+
+**Related topics:** DNS resolution in NetworkPolicies, CoreDNS labels, egress vs ingress policy interaction
 </details>
 
 ---
@@ -197,6 +331,257 @@ grep FAIL /opt/results.txt
 
 ---
 
+### Question 28 — Kubelet Security Hardening *(NEW)*
+
+**Source:** [KodeKloud Kubelet Security notes](https://notes.kodekloud.com/docs/Certified-Kubernetes-Security-Specialist-CKS/Cluster-Setup-and-Hardening/Kubelet-Security); [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q2); imyashkale.com CKS guide
+**Confidence:** Paraphrased (very consistent across 4+ sources)
+
+**Task:** Fix the kubelet configuration on a worker node: disable anonymous authentication (`anonymous: enabled: false`), set authorization mode to Webhook, disable the read-only port (`readOnlyPort: 0`), and ensure client certificate authentication is enabled. Restart kubelet and verify.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh worker01
+vi /var/lib/kubelet/config.yaml
+```
+
+```yaml
+# Fix these settings:
+authentication:
+  anonymous:
+    enabled: false
+  x509:
+    clientCAFile: /etc/kubernetes/pki/ca.crt
+authorization:
+  mode: Webhook
+readOnlyPort: 0
+```
+
+```bash
+systemctl restart kubelet
+systemctl status kubelet
+
+# Verify anonymous access is denied
+curl -sk https://localhost:10250/pods  # Should return 401
+```
+
+**Related topics:** Kubelet config vs API server config, `/var/lib/kubelet/config.yaml` vs command-line flags, CIS benchmark section 4
+</details>
+
+---
+
+### Question 29 — Certificate Signing Request (CSR) Approval *(NEW)*
+
+**Source:** [techiescamp/cks-certification-guide](https://github.com/techiescamp/cks-certification-guide); Kubernetes official docs; multiple CKS study guides
+**Confidence:** Paraphrased (consistently described across sources)
+
+**Task:** A user needs access to the cluster. Create a private key, generate a CSR, create a CertificateSigningRequest object in Kubernetes, approve it, retrieve the signed certificate, and create a kubeconfig context for the new user.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Generate key and CSR
+openssl genrsa -out jane.key 2048
+openssl req -new -key jane.key -subj "/CN=jane/O=developers" -out jane.csr
+
+# Create K8s CSR object
+cat <<EOF | kubectl apply -f -
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: jane
+spec:
+  request: $(cat jane.csr | base64 | tr -d '\n')
+  signerName: kubernetes.io/kube-apiserver-client
+  usages:
+  - client auth
+EOF
+
+# Approve and retrieve
+kubectl certificate approve jane
+kubectl get csr jane -o jsonpath='{.status.certificate}' | base64 -d > jane.crt
+
+# Create kubeconfig context
+kubectl config set-credentials jane --client-key=jane.key --client-certificate=jane.crt
+kubectl config set-context jane-context --cluster=kubernetes --user=jane
+```
+
+**Related topics:** CSR signerName options, certificate expiry, RBAC binding for new user
+</details>
+
+---
+
+### Question 30 — Delete system:anonymous ClusterRoleBinding *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q13); [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 7)
+**Confidence:** Verbatim (exact task from multiple practice sets)
+
+**Task:** Reconfigure the API server with `--authorization-mode=Node,RBAC`, enable the NodeRestriction admission plugin, and delete the `system:anonymous` ClusterRoleBinding to prevent anonymous API access.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+vi /etc/kubernetes/manifests/kube-apiserver.yaml
+# Ensure: --authorization-mode=Node,RBAC
+# Ensure: --enable-admission-plugins=NodeRestriction
+
+# Delete anonymous binding
+kubectl delete clusterrolebinding system:anonymous
+
+# Verify
+kubectl auth can-i get pods --as=system:anonymous  # no
+```
+
+**Related topics:** Anonymous access, authorization modes, Node authorizer
+</details>
+
+---
+
+### Question 31 — NodeRestriction Admission Controller Verification *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 9); CKS curriculum
+**Confidence:** Paraphrased (described in detail in practice repos)
+
+**Task:** Enable the NodeRestriction admission plugin. Verify that a kubelet on a worker node cannot modify labels on other nodes or list namespaces, but can modify its own labels.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Ensure NodeRestriction is enabled
+vi /etc/kubernetes/manifests/kube-apiserver.yaml
+# --enable-admission-plugins=NodeRestriction,...
+
+# On worker node, using kubelet credentials:
+# This should SUCCEED (labeling own node)
+kubectl --kubeconfig=/etc/kubernetes/kubelet.conf label node worker01 test=ok
+
+# This should FAIL (labeling another node)
+kubectl --kubeconfig=/etc/kubernetes/kubelet.conf label node controlplane test=ok
+# Error: "nodes "controlplane" is forbidden"
+```
+
+**Related topics:** NodeRestriction plugin, kubelet RBAC, node labels vs restricted labels (node-restriction.kubernetes.io/*)
+</details>
+
+---
+
+### Question 48 — TLS Cipher Suite and Minimum Version Restriction *(NEW)*
+
+**Source:** [KodeKloud forum](https://kodekloud.com/community/t/cks-exam-experience/463973) (candidate: "a question about TLS that you need to delete some tls protocol between kube API server and etcd"); [kodekloudhub Cipher Suites module](https://github.com/kodekloudhub/certified-kubernetes-security-specialist-cks-course/blob/main/docs/03-Cluster-Setup-and-Hardening/49-Cipher-Suites.md)
+**Confidence:** Paraphrased (reported by actual exam candidate)
+
+**Task:** Restrict the API server to use TLS 1.2 minimum and a specific cipher suite. Apply the same cipher restriction to etcd.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+vi /etc/kubernetes/manifests/kube-apiserver.yaml
+# Add:
+# --tls-min-version=VersionTLS12
+# --tls-cipher-suites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+
+vi /etc/kubernetes/manifests/etcd.yaml
+# Add:
+# --cipher-suites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+
+# Wait for components to restart, verify
+ps -ef | grep kube-apiserver | grep tls-min-version
+ps -ef | grep etcd | grep cipher-suites
+```
+
+**Related topics:** TLS versions, cipher suite names, etcd security, CIS benchmark TLS checks
+</details>
+
+---
+
+### Question 49 — etcd Security: Disable auto-tls *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q2); CIS benchmark remediation guides
+**Confidence:** Paraphrased (consistent across multiple CIS benchmark remediation sources)
+
+**Task:** Fix etcd configuration: delete or set `--auto-tls=false`, and ensure `--client-cert-auth=true`. This typically comes from a kube-bench CIS benchmark finding.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+vi /etc/kubernetes/manifests/etcd.yaml
+# Remove or set: --auto-tls=false
+# Ensure: --client-cert-auth=true
+
+# Verify etcd restarts cleanly
+crictl ps | grep etcd
+ps -ef | grep etcd | grep -E "auto-tls|client-cert-auth"
+```
+
+**Related topics:** etcd peer TLS, etcd encryption at rest (separate topic), CIS benchmark section 2
+</details>
+
+---
+
+### Question 52 — RBAC: Edit Existing Role + Create New Role *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q5)
+**Confidence:** Verbatim (exact task from practice set)
+
+**Task:** Edit an existing Role to restrict its permissions to only `get` on Pods. Create a new Role allowing `update` on StatefulSets. Create a RoleBinding binding both to a specific ServiceAccount.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Edit existing role
+kubectl edit role existing-role -n app
+# Change verbs to only ["get"], resources to only ["pods"]
+
+# Create new role
+kubectl create role statefulset-updater --verb=update --resource=statefulsets -n app
+
+# Create combined binding (need separate bindings or aggregated roles)
+kubectl create rolebinding combined-binding --role=existing-role --serviceaccount=app:target-sa -n app
+kubectl create rolebinding statefulset-binding --role=statefulset-updater --serviceaccount=app:target-sa -n app
+
+# Verify
+kubectl auth can-i get pods -n app --as=system:serviceaccount:app:target-sa
+kubectl auth can-i update statefulsets -n app --as=system:serviceaccount:app:target-sa
+```
+
+**Related topics:** Multiple RoleBindings per ServiceAccount, Role editing, verb restrictions
+</details>
+
+---
+
+### Question 55 — kubeconfig Context Extraction and Certificate Decoding *(NEW)*
+
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (Q1); killer.sh simulator
+**Confidence:** Verbatim (exact question from practice set)
+
+**Task:** Extract all context names from a kubeconfig file and write to a file. Decode the base64 certificate for a specific user and save the decoded certificate to a file.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Extract all context names
+kubectl config get-contexts -o name > /opt/contexts.txt
+
+# Decode user certificate
+kubectl config view --raw -o jsonpath='{.users[?(@.name=="admin")].user.client-certificate-data}' | base64 -d > /opt/admin.crt
+
+# Inspect the certificate
+openssl x509 -in /opt/admin.crt -text -noout
+```
+
+**Related topics:** kubeconfig structure, jsonpath queries, certificate inspection
+</details>
+
+---
+
 ## System Hardening
 
 ### Question 8 — AppArmor Profile Application
@@ -257,6 +642,77 @@ spec:
 ```
 
 **Related topics:** Localhost profiles, kubelet seccomp root path, RuntimeDefault vs Unconfined
+</details>
+
+---
+
+### Question 32 — Identify and Kill Suspicious Process / Close Open Port *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (open port exercises); [techiescamp/cks-certification-guide](https://github.com/techiescamp/cks-certification-guide)
+**Confidence:** Paraphrased (consistent across 3+ sources as exam-like task)
+
+**Task:** On a worker node, find a process listening on a specific port (e.g., port 21 or 8080) using network tools. Identify the binary, kill the process, and remove the binary. Verify the port is no longer open.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh worker01
+
+# Find process on the port
+ss -tlnp | grep ':8080'
+# or
+lsof -i :8080
+
+# Identify PID and binary path
+ls -la /proc/<PID>/exe
+
+# Kill the process
+kill -9 <PID>
+
+# Remove the binary
+rm /usr/bin/suspicious-binary
+
+# Verify port is closed
+ss -tlnp | grep ':8080'  # Should return nothing
+```
+
+**Related topics:** `ss -tlnp`, `lsof`, `/proc/<PID>/exe`, minimizing host OS footprint
+</details>
+
+---
+
+### Question 33 — Disable Unnecessary System Services *(NEW)*
+
+**Source:** [techiescamp/cks-certification-guide](https://github.com/techiescamp/cks-certification-guide); CKS curriculum domain 3
+**Confidence:** Inferred (consistently listed as curriculum topic)
+
+**Task:** Identify and disable unnecessary services running on a node (e.g., snapd, cups, or other non-essential services). Remove unnecessary packages.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh worker01
+
+# List running services
+systemctl list-units --type=service --state=running
+
+# Identify non-essential services
+# Stop and disable
+systemctl stop snapd
+systemctl disable snapd
+systemctl stop cups
+systemctl disable cups
+
+# Remove unnecessary packages
+apt remove -y cups snapd
+
+# Verify
+systemctl list-units --type=service --state=running | wc -l
+```
+
+**Related topics:** systemctl, service management, CIS benchmark OS hardening, least privilege
 </details>
 
 ---
@@ -357,6 +813,232 @@ spec:
 ```
 
 **Related topics:** Secret volumes vs envFrom, automountServiceAccountToken, projected tokens
+</details>
+
+---
+
+### Question 34 — RuntimeClass with gVisor Sandbox *(NEW)*
+
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (killer.sh); [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q1); [DevSecOps Puziol](https://devsecops.puziol.com.br/en/kubernetes/cks/solved-questions/question-10-gvisor-runtime-sandbox/) (Q10); [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 14)
+**Confidence:** Verbatim (exact same question reported across 4+ independent sources — very high confidence)
+
+**Task:** Create a RuntimeClass named `gvisor` with handler `runsc`. Create a Pod in a specific namespace using that RuntimeClass. Verify the pod runs in a sandboxed environment by capturing dmesg output showing gVisor initialization.
+
+<details>
+<summary>Solution</summary>
+
+```yaml
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+handler: runsc
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sandboxed-pod
+  namespace: secure
+spec:
+  runtimeClassName: gvisor
+  containers:
+  - name: app
+    image: nginx
+    command: ["sh", "-c", "dmesg | head -5"]
+```
+
+```bash
+kubectl apply -f runtimeclass.yaml
+kubectl apply -f sandboxed-pod.yaml
+kubectl logs sandboxed-pod -n secure
+# Output should show "Starting gVisor" or similar gVisor kernel message
+```
+
+**Related topics:** RuntimeClass handlers, container runtime interface (CRI), kata containers vs gVisor, node scheduling with RuntimeClass
+</details>
+
+---
+
+### Question 35 — Inspect and Delete Non-Immutable Pods *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q9); killer.sh simulator patterns
+**Confidence:** Verbatim (exact question from practice sets)
+
+**Task:** Inspect all pods in a namespace. Delete any pod that is NOT immutable (e.g., pods with emptyDir/hostPath volumes, pods without readOnlyRootFilesystem, pods with privileged security context).
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# List all pods with their security settings
+kubectl get pods -n target-ns -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.containers[*].securityContext}{"\n"}{end}'
+
+# Check each pod for immutability violations
+for pod in $(kubectl get pods -n target-ns -o name); do
+  echo "=== $pod ==="
+  kubectl get $pod -n target-ns -o jsonpath='{.spec.containers[*].securityContext.readOnlyRootFilesystem}'
+  echo ""
+  kubectl get $pod -n target-ns -o jsonpath='{.spec.volumes[*].hostPath}'
+  echo ""
+done
+
+# Delete non-immutable pods
+kubectl delete pod non-immutable-pod1 non-immutable-pod2 -n target-ns
+```
+
+**Related topics:** Container immutability definition, readOnlyRootFilesystem, emptyDir for temp data, volume inspection
+</details>
+
+---
+
+### Question 36 — Container Immutability with readOnlyRootFilesystem + emptyDir *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 24); KodeKloud CKS course; RX-M training module
+**Confidence:** Paraphrased (described identically across multiple sources)
+
+**Task:** Create a pod with `readOnlyRootFilesystem: true` and mount an emptyDir volume at `/tmp` for writable temporary data. Verify the container cannot write to any other path.
+
+<details>
+<summary>Solution</summary>
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: immutable-pod
+  namespace: secure
+spec:
+  containers:
+  - name: app
+    image: nginx
+    securityContext:
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+  volumes:
+  - name: tmp
+    emptyDir: {}
+```
+
+```bash
+kubectl apply -f immutable-pod.yaml
+# Verify: write to /tmp succeeds
+kubectl exec immutable-pod -- sh -c "echo test > /tmp/test.txt && cat /tmp/test.txt"
+# Verify: write elsewhere fails
+kubectl exec immutable-pod -- sh -c "echo test > /etc/test.txt"  # Read-only file system error
+```
+
+**Related topics:** readOnlyRootFilesystem, emptyDir vs hostPath, container immutability best practices
+</details>
+
+---
+
+### Question 37 — Service Account Cleanup: Delete Unused ServiceAccounts *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q3); multiple study guides
+**Confidence:** Verbatim (exact task from practice set)
+
+**Task:** Create a new ServiceAccount with `automountServiceAccountToken: false`. Then identify and delete ALL unused ServiceAccounts in a namespace (ones not referenced by any pod).
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Create new SA with automount disabled
+kubectl create sa secure-sa -n app
+kubectl patch sa secure-sa -n app -p '{"automountServiceAccountToken": false}'
+
+# Find all SAs in namespace
+kubectl get sa -n app -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' > /tmp/all-sa.txt
+
+# Find SAs used by pods
+kubectl get pods -n app -o jsonpath='{range .items[*]}{.spec.serviceAccountName}{"\n"}{end}' | sort -u > /tmp/used-sa.txt
+
+# Find unused SAs (excluding 'default')
+comm -23 <(sort /tmp/all-sa.txt) <(sort /tmp/used-sa.txt) | grep -v '^default$' | while read sa; do
+  kubectl delete sa "$sa" -n app
+done
+```
+
+**Related topics:** automountServiceAccountToken, projected tokens, SA audit, default SA
+</details>
+
+---
+
+### Question 53 — Secret Retrieval and Decoding from etcd *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q7)
+**Confidence:** Verbatim (exact multi-step secret task)
+
+**Task:** Retrieve an existing secret's fields using jsonpath and base64 decoding. Store each field in separate files. Create a new secret from literals. Create a Pod mounting the secret as a volume.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Extract and decode secret fields
+kubectl get secret db-secret -n app -o jsonpath='{.data.username}' | base64 -d > /opt/secrets/username.txt
+kubectl get secret db-secret -n app -o jsonpath='{.data.password}' | base64 -d > /opt/secrets/password.txt
+
+# Create new secret
+kubectl create secret generic new-secret --from-literal=api-key=supersecret -n app
+```
+
+```yaml
+# Pod mounting secret as volume
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secret-pod
+  namespace: app
+spec:
+  containers:
+  - name: app
+    image: nginx
+    volumeMounts:
+    - name: secret-vol
+      mountPath: /etc/secrets
+      readOnly: true
+  volumes:
+  - name: secret-vol
+    secret:
+      secretName: new-secret
+```
+
+**Related topics:** jsonpath, base64 decoding, secret volumes vs envFrom, readOnly mounts
+</details>
+
+---
+
+### Question 54 — Pod Security Standard: Enforce Baseline to Block hostPath *(NEW)*
+
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (Q4); killer.sh patterns
+**Confidence:** Verbatim (exact question from practice set)
+
+**Task:** Enforce `baseline` Pod Security Standard on a namespace to prevent hostPath volume mounts. Delete violating pods. Capture ReplicaSet rejection events to a file for evidence.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Label namespace with baseline enforcement
+kubectl label namespace target-ns \
+  pod-security.kubernetes.io/enforce=baseline \
+  pod-security.kubernetes.io/warn=baseline
+
+# Delete pods that violate baseline (e.g., with hostPath)
+kubectl get pods -n target-ns -o json | jq -r '.items[] | select(.spec.volumes[]?.hostPath != null) | .metadata.name' | while read pod; do
+  kubectl delete pod "$pod" -n target-ns
+done
+
+# Capture rejection events
+kubectl get events -n target-ns --field-selector reason=FailedCreate -o wide > /opt/evidence/rejections.txt
+```
+
+**Related topics:** Baseline vs restricted PSS, hostPath prohibition, event filtering, ReplicaSet rollout blocking
 </details>
 
 ---
@@ -485,6 +1167,211 @@ spec:
 ```
 
 **Related topics:** ConstraintTemplate CRDs, Gatekeeper audit mode, dryrun vs enforce
+</details>
+
+---
+
+### Question 38 — Trivy Scan ALL Pods and Delete Vulnerable Ones *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q12); [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks); multiple candidate reports
+**Confidence:** Verbatim (exact question from multiple sources — very high confidence)
+
+**Task:** Use Trivy to scan images of ALL pods in a namespace for HIGH/CRITICAL vulnerabilities. Delete pods (or scale deployments to 0) whose images have critical vulnerabilities.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Get all unique images in the namespace
+kubectl get pods -n production -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.containers[*].image}{"\n"}{end}'
+
+# Scan each image
+trivy image --severity HIGH,CRITICAL nginx:1.19  # Example: has CVEs
+trivy image --severity HIGH,CRITICAL nginx:1.25  # Example: clean
+
+# Delete pods with vulnerable images
+kubectl delete pod vulnerable-pod-1 vulnerable-pod-2 -n production
+# Or scale deployments to 0
+kubectl scale deployment vulnerable-app --replicas=0 -n production
+```
+
+**Related topics:** Batch scanning, deployment vs pod deletion, severity thresholds, `--exit-code 1` for scripting
+</details>
+
+---
+
+### Question 39 — Image Digest Enforcement *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 18); supply chain security best practices
+**Confidence:** Paraphrased (described in practice repos)
+
+**Task:** In the kube-apiserver manifest or a deployment, replace image tags with their SHA256 digests to ensure deterministic image pulls.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Get the digest of an image
+crictl pull nginx:1.25
+crictl images --digests | grep nginx
+# or
+trivy image nginx:1.25 --format json | jq '.Metadata.RepoDigests'
+
+# Replace tag with digest in manifest
+vi /opt/manifests/deployment.yaml
+# Change: image: nginx:1.25
+# To:     image: nginx@sha256:abc123...
+
+kubectl apply -f /opt/manifests/deployment.yaml
+```
+
+**Related topics:** Image digests vs tags, `imagePullPolicy: Always` vs digests, registry mirroring
+</details>
+
+---
+
+### Question 40 — Cosign Image Signing and Verification *(NEW)*
+
+**Source:** SFEIR supply chain training; Sigstore documentation; CKS curriculum 2025/2026
+**Confidence:** Inferred (consistently listed as new curriculum topic, no verbatim exam question found yet)
+
+**Task:** Sign a container image using cosign with a provided key. Verify the signature. Configure a Kubernetes admission policy to only allow images with valid signatures.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Generate key pair (if not provided)
+cosign generate-key-pair
+
+# Sign an image
+cosign sign --key cosign.key registry.example.com/app:v1
+
+# Verify signature
+cosign verify --key cosign.pub registry.example.com/app:v1
+
+# For admission enforcement, use a policy engine like Kyverno or Connaisseur
+# Example Kyverno policy:
+```
+
+```yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-image-signatures
+spec:
+  validationFailureAction: Enforce
+  rules:
+  - name: verify-cosign
+    match:
+      any:
+      - resources:
+          kinds:
+          - Pod
+    verifyImages:
+    - imageReferences:
+      - "registry.example.com/*"
+      attestors:
+      - entries:
+        - keys:
+            publicKeys: |-
+              -----BEGIN PUBLIC KEY-----
+              ...
+              -----END PUBLIC KEY-----
+```
+
+**Related topics:** Sigstore, cosign key management, Kyverno image verification, keyless signing with OIDC
+</details>
+
+---
+
+### Question 41 — Fix Dockerfile + Deployment Manifest Security Issues *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q8); consistent across multiple practice sets
+**Confidence:** Verbatim (exact combined Dockerfile + manifest fix pattern)
+
+**Task:** Given a Dockerfile with security issues (running as root, unnecessary packages) AND a Kubernetes deployment manifest, fix BOTH: add `USER nobody` to Dockerfile, and add `securityContext` with `runAsUser: 65535`, resource limits/requests, and drop capabilities in the deployment.
+
+<details>
+<summary>Solution</summary>
+
+```dockerfile
+# BEFORE (insecure)
+FROM ubuntu:latest
+RUN apt-get update && apt-get install -y curl wget vim
+COPY app /app
+ENTRYPOINT ["/app"]
+
+# AFTER (secure)
+FROM ubuntu:22.04
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+COPY app /app
+USER nobody
+ENTRYPOINT ["/app"]
+```
+
+```yaml
+# Deployment manifest fixes
+spec:
+  containers:
+  - name: app
+    image: myapp:v2
+    securityContext:
+      runAsUser: 65535
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "128Mi"
+      requests:
+        cpu: "100m"
+        memory: "64Mi"
+```
+
+**Related topics:** Dockerfile best practices, USER directive, `--no-install-recommends`, securityContext fields
+</details>
+
+---
+
+### Question 42 — Private Registry ImagePullSecret *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 17); CKS curriculum
+**Confidence:** Paraphrased (described in practice repos)
+
+**Task:** Configure a pod to pull images from a private container registry. Create an ImagePullSecret with registry credentials, reference it in the pod spec.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Create ImagePullSecret
+kubectl create secret docker-registry regcred \
+  --docker-server=registry.example.com \
+  --docker-username=admin \
+  --docker-password=secretpass \
+  --docker-email=admin@example.com \
+  -n app
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: private-pod
+  namespace: app
+spec:
+  imagePullSecrets:
+  - name: regcred
+  containers:
+  - name: app
+    image: registry.example.com/private-app:v1
+```
+
+**Related topics:** `docker-registry` secret type, SA-level imagePullSecrets, registry authentication
 </details>
 
 ---
@@ -664,11 +1551,11 @@ ls -la /var/run/docker.sock  # Should be root:root
 kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
 
 # Upgrade kubeadm
-apt-get update && apt-get install -y kubeadm=1.33.x-*
-kubeadm upgrade apply v1.33.x  # control plane only
+apt-get update && apt-get install -y kubeadm=1.34.x-*
+kubeadm upgrade apply v1.34.x  # control plane only
 
 # Upgrade kubelet and kubectl
-apt-get install -y kubelet=1.33.x-* kubectl=1.33.x-*
+apt-get install -y kubelet=1.34.x-* kubectl=1.34.x-*
 systemctl daemon-reload
 systemctl restart kubelet
 
@@ -729,33 +1616,293 @@ spec:
 
 ---
 
-## Recurring Patterns Across Sources
+### Question 43 — Falco Log Format Customization and Output Redirection *(NEW)*
 
-Based on all research, these are the most frequently reported question categories:
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (Q2); [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q15); [KodeKloud forum](https://kodekloud.com/community/t/cks-exam-experience/463973) candidate reports
+**Confidence:** Verbatim (exact same question described across 3+ independent sources — very high confidence)
 
-```mermaid
-pie title Most Reported CKS Question Types
-    "NetworkPolicies" : 20
-    "CIS/API Server Fixes" : 18
-    "Falco Rules" : 15
-    "RBAC Setup" : 12
-    "Audit Logging" : 12
-    "Trivy Scanning" : 10
-    "PSA/PSS" : 8
-    "AppArmor/Seccomp" : 5
+**Task:** Reconfigure Falco to change the output format to include timestamp with nanoseconds, container ID, container name, and user name. Redirect output to a log file (not stdout). Ensure the log file is appended to. Capture at least 30 seconds of violations.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh controlplane  # or whichever node runs Falco
+
+# Edit Falco config
+vi /etc/falco/falco.yaml
 ```
 
-| Category | Frequency | Source Count |
-|----------|-----------|-------------|
-| NetworkPolicies | Nearly every exam | 10+ candidate reports |
-| CIS Benchmark / API Server flags | Nearly every exam | 8+ reports |
-| Falco custom rules | Most exams (post-2024) | 6+ reports |
-| RBAC (Role/ClusterRole/Binding) | Most exams | 8+ reports |
-| Audit logging | Most exams | 7+ reports |
-| Trivy image scanning | Most exams | 6+ reports |
-| Pod Security Admission | Growing frequency | 5+ reports |
-| AppArmor/Seccomp | Periodic | 4+ reports |
-| Encryption at rest | Periodic | 3+ reports |
-| Docker daemon hardening | Periodic | 3+ reports |
-| Cilium/Istio | New (post-2024) | 2+ reports |
-| SBOM generation | New (post-2024) | 2+ reports |
+```yaml
+# Change output settings:
+json_output: false
+stdout_output:
+  enabled: false
+
+file_output:
+  enabled: true
+  keep_alive: true
+  filename: /opt/falco/output.log
+
+# Customize output format in rules file if needed:
+# output: "%evt.time,%container.id,%container.name,%user.name"
+```
+
+```bash
+# Restart Falco
+systemctl restart falco
+
+# Wait 30+ seconds, verify output
+cat /opt/falco/output.log
+```
+
+**Related topics:** Falco configuration file, output channels (stdout/file/syslog/http), json_output, output format fields
+</details>
+
+---
+
+### Question 44 — Investigate with strace: Identify Suspicious Syscalls *(NEW)*
+
+**Source:** [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 22); [KodeKloud forum](https://kodekloud.com/community/t/cks-exam-experience-and-question-on-crictl/469694) candidate reports
+**Confidence:** Paraphrased (described in practice repos and candidate reports)
+
+**Task:** A container is suspected of making unauthorized system calls. Use `strace` to trace the process. Identify the suspicious syscall pattern. Record findings. Alternatively, use `/proc/<PID>/fd` and `/proc/<PID>/environ` to investigate.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh worker01
+
+# Find the container's PID
+crictl ps | grep suspicious-container
+crictl inspect <CONTAINER_ID> | jq '.info.pid'
+# or
+ps -ef | grep <process-name>
+
+# Trace syscalls
+strace -p <PID> -f -o /opt/investigation/strace.log &
+sleep 30
+kill %1
+
+# Investigate /proc
+ls -la /proc/<PID>/fd           # Open file descriptors
+cat /proc/<PID>/environ | tr '\0' '\n'  # Environment variables
+cat /proc/<PID>/cmdline | tr '\0' ' '   # Command line
+
+# Record findings
+grep -E "connect|open|execve" /opt/investigation/strace.log > /opt/investigation/findings.txt
+```
+
+**Related topics:** `strace` flags (-f for follow forks, -e for filtering syscalls), `/proc` filesystem, container PID namespace
+</details>
+
+---
+
+### Question 45 — crictl Container Inspection *(NEW)*
+
+**Source:** [KodeKloud forum](https://kodekloud.com/community/t/cks-exam-experience-and-question-on-crictl/469694) (candidate reported crictl configuration issues cost them 3 questions); KodeKloud community threads
+**Confidence:** Paraphrased (reported by actual exam candidates as appearing in real exam)
+
+**Task:** Use `crictl ps`, `crictl inspect`, and `crictl logs` to investigate a running container on a specific node. Identify the container ID, image used, and any suspicious activity. May need to configure `/etc/crictl.yaml` runtime endpoint first.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+ssh worker01
+
+# CRITICAL: Ensure crictl is configured (many candidates fail here!)
+cat /etc/crictl.yaml
+# If missing or wrong, create/fix:
+cat <<EOF > /etc/crictl.yaml
+runtime-endpoint: unix:///var/run/containerd/containerd.sock
+image-endpoint: unix:///var/run/containerd/containerd.sock
+timeout: 10
+EOF
+
+# List containers
+crictl ps
+crictl ps -a  # Include stopped containers
+
+# Inspect specific container
+crictl inspect <CONTAINER_ID>
+crictl inspect <CONTAINER_ID> | jq '.info.config.image'
+crictl inspect <CONTAINER_ID> | jq '.info.pid'
+
+# Check logs
+crictl logs <CONTAINER_ID>
+crictl logs --tail 50 <CONTAINER_ID>
+
+# List images
+crictl images
+```
+
+**Related topics:** containerd vs CRI-O endpoints, crictl vs kubectl, `/etc/crictl.yaml` configuration, container runtime debugging
+</details>
+
+---
+
+### Question 46 — Audit Policy: Advanced Rules with Resource-Level Filtering *(NEW)*
+
+**Source:** [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q6); [theJaxon/CKS](https://github.com/theJaxon/CKS) (Exercise 25)
+**Confidence:** Verbatim (exact task described in practice sets)
+
+**Task:** Extend an existing audit policy to log CronJobs at Request level, PersistentVolumes at RequestResponse level, ConfigMaps and Secrets at Metadata level, with a catch-all rule for remaining resources. Configure log retention for 30 days with a maximum of 10 backup files.
+
+<details>
+<summary>Solution</summary>
+
+```yaml
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+# Ignore health checks
+- level: None
+  nonResourceURLs: ["/healthz*", "/livez*", "/readyz*"]
+
+# CronJobs at Request level
+- level: Request
+  resources:
+  - group: "batch"
+    resources: ["cronjobs"]
+
+# PersistentVolumes at RequestResponse
+- level: RequestResponse
+  resources:
+  - group: ""
+    resources: ["persistentvolumes"]
+
+# ConfigMaps and Secrets at Metadata
+- level: Metadata
+  resources:
+  - group: ""
+    resources: ["configmaps", "secrets"]
+
+# Catch-all
+- level: Metadata
+  omitStages:
+  - "RequestReceived"
+```
+
+```bash
+vi /etc/kubernetes/manifests/kube-apiserver.yaml
+# Ensure these flags:
+# --audit-log-maxage=30
+# --audit-log-maxbackup=10
+```
+
+**Related topics:** Audit policy rule ordering (first match wins), API groups for different resources, omitStages
+</details>
+
+---
+
+### Question 47 — Falco: Identify Offending Pods and Scale to Zero *(NEW)*
+
+**Source:** [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) (Q2); [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) (Q15); multiple practice sets
+**Confidence:** Verbatim (exact same multi-step Falco + remediation pattern across 3+ sources)
+
+**Task:** Using Falco logs (syslog), identify which pods are running unwanted package management processes (e.g., apt/apk in nginx containers) or modifying sensitive files. Save the offending pod information. Scale the parent deployments to 0 replicas.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+# Check Falco logs for violations
+cat /var/log/syslog | grep falco | grep -i "package management"
+# or
+journalctl -u falco | grep "Launch Package Management"
+
+# Extract pod names from Falco output
+# Falco output typically includes: container_name, k8s_pod_name
+cat /var/log/syslog | grep falco | grep "package" | awk '{print $NF}' > /opt/falco-findings/pods.txt
+
+# Identify parent deployments
+kubectl get pod <offending-pod> -n production -o jsonpath='{.metadata.ownerReferences[0].name}'
+
+# Scale deployments to zero
+kubectl scale deployment compromised-app --replicas=0 -n production
+
+# Verify
+kubectl get pods -n production | grep compromised
+```
+
+**Related topics:** Falco default rules (Launch Package Management Process), syslog output, pod-to-deployment mapping via ownerReferences
+</details>
+
+---
+
+## Recurring Patterns Across Sources
+
+Based on all research (original 2025 + March 2026 deep research update), these are the most frequently reported question categories:
+
+```mermaid
+pie title Most Reported CKS Question Types (2026 Updated)
+    "NetworkPolicies" : 20
+    "CIS/API Server/Kubelet Fixes" : 18
+    "Falco (rules + logs + remediation)" : 17
+    "RBAC Setup & Audit" : 12
+    "Audit Logging" : 12
+    "Trivy Scanning + Remediation" : 12
+    "RuntimeClass/gVisor" : 8
+    "PSA/PSS" : 8
+    "Container Immutability" : 6
+    "AppArmor/Seccomp" : 5
+    "Supply Chain (cosign/digests)" : 5
+    "crictl Investigation" : 5
+```
+
+| Category | Frequency | Source Count | Trend |
+|----------|-----------|-------------|-------|
+| NetworkPolicies (deny-all, egress, metadata) | Nearly every exam | 10+ candidate reports | Stable — expanding to egress + DNS patterns |
+| CIS Benchmark / API Server + Kubelet flags | Nearly every exam | 8+ reports | Expanding — kubelet now separate from API server |
+| Falco (rules + log format + remediation) | 2-3 questions per exam | 6+ reports | **Growing** — now multi-step with remediation |
+| RBAC (Role/ClusterRole/Binding + audit) | Most exams | 8+ reports | Stable — adding edit/cleanup patterns |
+| Audit logging (enable + advanced policies) | Most exams | 7+ reports | Expanding — more complex policy rules |
+| Trivy image scanning + pod deletion | Most exams | 6+ reports | Expanding — batch scan + delete pattern |
+| RuntimeClass / gVisor | Frequent | 4+ reports | **New high-confidence** — 4+ independent sources |
+| Pod Security Admission (restricted + baseline) | Growing frequency | 5+ reports | Growing — baseline level questions appearing |
+| Container immutability (readOnlyRootFilesystem) | Periodic | 3+ reports | Stable |
+| AppArmor/Seccomp | Periodic | 4+ reports | Stable |
+| Supply chain (cosign, digests, Dockerfile) | Growing | 3+ reports | **New** — post-2024 curriculum additions |
+| crictl investigation | Periodic | 3+ reports | **Critical trap** — misconfiguration costs multiple questions |
+| Encryption at rest | Periodic | 3+ reports | Stable |
+| TLS cipher suites | Periodic | 2+ reports | New — reported by exam candidates |
+| CSR approval workflow | Periodic | 2+ reports | Stable |
+| Kubernetes Dashboard security | Periodic | 2+ reports | Stable |
+
+### Key Insights from March 2026 Research
+
+1. **Falco is now a 2-3 question topic** — not just rule creation, but log format customization, output redirection, and using Falco output to identify and remediate offending pods.
+
+2. **crictl is a real exam trap** — a KodeKloud forum candidate reported losing 3 questions because crictl wasn't configured. Always check `/etc/crictl.yaml` first.
+
+3. **RuntimeClass/gVisor appears in 4+ independent sources** with nearly identical question text. Very high probability of appearing on the real exam.
+
+4. **The "scan + delete" pattern is common** — multiple questions follow: use a tool (Trivy, Falco, kube-bench) to identify problems, then remediate (delete pods, scale to 0, fix config).
+
+5. **Kubelet hardening is distinct from API server hardening** — know both `/var/lib/kubelet/config.yaml` AND `/etc/kubernetes/manifests/kube-apiserver.yaml`.
+
+6. **Supply chain security has grown** — cosign/sigstore image signing, image digest enforcement, and private registry configuration complement existing Trivy/SBOM/Dockerfile coverage.
+
+7. **Time pressure is the #1 candidate complaint** — 16-17 questions in 2 hours is extremely tight. Questions requiring node SSH + investigation (crictl, strace, process investigation) are the biggest time sinks.
+
+### Sources
+
+**GitHub Practice Repos:**
+- [snigdhasambitak/cks](https://github.com/snigdhasambitak/cks) — Practice questions closely matching killer.sh simulator
+- [theJaxon/CKS](https://github.com/theJaxon/CKS/blob/main/README.md) — 28 exercises covering all domains
+- [techiescamp/cks-certification-guide](https://github.com/techiescamp/cks-certification-guide) — Comprehensive guide with topics
+- [moabukar/CKS-Exercises](https://github.com/moabukar/CKS-Exercises-Certified-Kubernetes-Security-Specialist) — Exercises by domain
+- [kodekloudhub/cks-course](https://github.com/kodekloudhub/certified-kubernetes-security-specialist-cks-course) — Cipher suites module
+
+**Candidate Experience & Q&A:**
+- [UnixArena CKS Q&A](https://unixarena.com/2024/10/how-to-pass-the-cks-exam-questions-and-answers-you-need-to-know.html/) — 15 detailed questions with solutions
+- [KodeKloud CKS Exam Experience thread](https://kodekloud.com/community/t/cks-exam-experience/463973) — Candidate reports on TLS, Falco, crictl
+- [KodeKloud crictl exam thread](https://kodekloud.com/community/t/cks-exam-experience-and-question-on-crictl/469694) — crictl configuration issues
+- [DevSecOps Puziol solved questions](https://devsecops.puziol.com.br/en/kubernetes/cks/solved-questions/question-10-gvisor-runtime-sandbox/) — 25+ solved questions
+
+**Exam Guides:**
+- [DevOpsCube CKS Study Guide](https://devopscube.com/cks-exam-guide-tips/) — Exam structure and domain weights
+- [reintech.io CKS Preparation 2026](https://reintech.io/blog/kubernetes-certification-guide-cka-ckad-cks-exam-preparation-2026) — Updated 2026 exam info
+- [KodeKloud Kubelet Security notes](https://notes.kodekloud.com/docs/Certified-Kubernetes-Security-Specialist-CKS/Cluster-Setup-and-Hardening/Kubelet-Security) — Kubelet hardening specifics

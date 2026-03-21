@@ -132,6 +132,17 @@ kubectl label namespace <ns> \
 3. Apply, test, move on
 4. Don't overdesign
 
+### The Kubesec Pattern
+
+```bash
+kubesec scan pod.yaml         # Risk score for a single resource
+kubesec scan deployment.yaml  # Works on any Kubernetes resource YAML
+# Key checks: privileged containers, hostNetwork, hostPID, capabilities,
+#   runAsRoot, readOnlyRootFilesystem, resource limits
+# Score: higher = more secure, negative = critical issues
+# Exam tip: Often paired with kube-linter — know both tools
+```
+
 ---
 
 ## 3. Per-Tool Fast Patterns
@@ -208,6 +219,20 @@ apparmor_parser -q /etc/apparmor.d/<profile>
 
 # Remove a profile
 apparmor_parser -R /etc/apparmor.d/<profile>
+```
+
+### Kubesec
+```bash
+# Risk score for a single resource
+kubesec scan pod.yaml
+
+# Works on any Kubernetes resource YAML
+kubesec scan deployment.yaml
+
+# Key checks: privileged containers, hostNetwork, hostPID, capabilities,
+#   runAsRoot, readOnlyRootFilesystem, resource limits
+# Score: higher = more secure, negative = critical issues
+# Exam tip: Often paired with kube-linter — know both tools
 ```
 
 ### cosign
@@ -497,6 +522,7 @@ k create secret tls <name> --cert=tls.crt --key=tls.key -n <ns>
 trivy image --severity HIGH,CRITICAL <image>
 trivy image --format cyclonedx -o sbom.json <image>
 kube-bench run --targets=master
+kubesec scan pod.yaml
 
 # === DEBUGGING ===
 k describe pod <pod> -n <ns>
